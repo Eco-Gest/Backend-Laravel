@@ -1,0 +1,88 @@
+{
+  "id": 12,
+  "username": "camille_verte",
+  "email": "camille_verte@example.com",
+  "image": "public/users/camille_verte.jpg",
+  "birthdate": "1995-04-18",
+  "biography": "Zéro déchet depuis 2020.",
+  "position": "Lyon",
+  "is_private": false,
+  "badge_id": 2,
+  "created_at": "2026-11-02T09:15:00.000000Z",
+  "updated_at": "2026-11-02T09:15:00.000000Z",
+  "badge": {
+    "id": 2,
+    "title": "Bourgeon Actif",
+    "image": null,
+    "type": "badge",
+    "point": 250,
+    "created_at": "2026-11-02T09:15:00.000000Z",
+    "updated_at": "2026-11-02T09:15:00.000000Z"
+  },
+  "user_trophy": [
+    {
+      "id": 3,
+      "user_id": 12,
+      "category_id": 1,
+      "created_at": "2026-11-02T09:15:00.000000Z",
+      "updated_at": "2026-11-02T09:15:00.000000Z"
+    }
+  ],
+  "user_post_participation": [
+    {
+      "id": 310,
+      "participant_id": 12,
+      "post_id": 105,
+      "is_completed": false,
+      "created_at": "2026-11-02T09:15:00.000000Z",
+      "updated_at": "2026-11-02T09:15:00.000000Z"
+    }
+  ],
+  "follower": [
+    {
+      "id": 61,
+      "follower_id": 27,
+      "following_id": 12,
+      "status": "approved",
+      "created_at": "2026-11-02T09:15:00.000000Z",
+      "updated_at": "2026-11-02T09:15:00.000000Z",
+      "follower": {
+        "id": 27,
+        "username": "leo_velo",
+        "email": "leo_velo@example.com",
+        "image": "public/users/leo_velo.jpg",
+        "birthdate": "1995-04-18",
+        "biography": "Zéro déchet depuis 2020.",
+        "position": "Lyon",
+        "is_private": false,
+        "badge_id": 2,
+        "created_at": "2026-11-02T09:15:00.000000Z",
+        "updated_at": "2026-11-02T09:15:00.000000Z"
+      }
+    }
+  ],
+  "following": [
+    {
+      "id": 62,
+      "follower_id": 12,
+      "following_id": 27,
+      "status": "approved",
+      "created_at": "2026-11-02T09:15:00.000000Z",
+      "updated_at": "2026-11-02T09:15:00.000000Z",
+      "following": {
+        "id": 27,
+        "username": "leo_velo",
+        "email": "leo_velo@example.com",
+        "image": "public/users/leo_velo.jpg",
+        "birthdate": "1995-04-18",
+        "biography": "Zéro déchet depuis 2020.",
+        "position": "Lyon",
+        "is_private": false,
+        "badge_id": 2,
+        "created_at": "2026-11-02T09:15:00.000000Z",
+        "updated_at": "2026-11-02T09:15:00.000000Z"
+      }
+    }
+  ],
+  "total_point": 420
+}

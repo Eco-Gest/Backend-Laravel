@@ -1,29 +1,40 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
-use App\Models\Category;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
-class UserTrophy extends Model
+/**
+ * DAO Eloquent : table, champs assignables et relations uniquement. Les noms des relations sont
+ * conservés tels quels : ils déterminent les clés du JSON renvoyé par l'API (contrat OpenAPI).
+ *
+ * @property int $id
+ * @property int $user_id
+ * @property int $category_id
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read Category|null $categories
+ */
+final class UserTrophy extends Model
 {
-    use HasFactory;
-
+    /** @var string */
     protected $table = 'user_trophy';
 
-    protected $fillable = [
-        'id',
-        'user_id',
-        'category_id'
-    ];
+    /** @var list<string> */
+    protected $fillable = ['user_id', 'category_id'];
 
-    public function users()
+    /** @return BelongsTo<User, $this> */
+    public function users(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
     }
 
-    public function categories()
+    /** @return BelongsTo<Category, $this> */
+    public function categories(): BelongsTo
     {
         return $this->belongsTo(Category::class, 'category_id');
     }

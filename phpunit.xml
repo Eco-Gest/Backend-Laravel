@@ -1,8 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- Quality gate : tout warning, notice, deprecation ou test risqué fait échouer la suite.
+     Voir docs/claude-tasks/quality-gate.md §1.4 -->
 <phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
          bootstrap="vendor/autoload.php"
          colors="true"
+         failOnWarning="true"
+         failOnRisky="true"
+         failOnDeprecation="true"
+         failOnNotice="true"
+         failOnEmptyTestSuite="true"
+         displayDetailsOnTestsThatTriggerWarnings="true"
+         displayDetailsOnTestsThatTriggerDeprecations="true"
+         displayDetailsOnTestsThatTriggerNotices="true"
+         displayDetailsOnTestsThatTriggerErrors="true"
 >
     <testsuites>
         <testsuite name="Unit">
@@ -18,13 +29,15 @@
         </include>
     </source>
     <php>
-        <env name="APP_ENV" value="ecogest"/>
+        <env name="APP_ENV" value="testing"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="CACHE_DRIVER" value="array"/>
-        <env name="DB_DATABASE" value="ecogest"/>
+        <!-- Base dédiée aux tests : ne jamais pointer sur la base de développement -->
+        <env name="DB_DATABASE" value="ecogest_test"/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
+        <env name="BROADCAST_DRIVER" value="log"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
     </php>
 </phpunit>

@@ -1,0 +1,131 @@
+name: Signalement
+description: ''
+endpoints:
+  -
+    custom: []
+    httpMethods:
+      - POST
+    uri: api/submit-report
+    metadata:
+      custom: []
+      groupName: Signalement
+      groupDescription: ''
+      subgroup: ''
+      subgroupDescription: ''
+      title: 'Signaler une publication'
+      description: "Envoie un e-mail à l'équipe de modération. Rien n'est enregistré."
+      authenticated: true
+      deprecated: false
+    headers:
+      Authorization: 'Bearer {ACCESS_TOKEN}'
+      Content-Type: application/json
+      Accept: application/json
+      X-API-KEY: '{API_KEY}'
+    urlParameters: []
+    cleanUrlParameters: []
+    queryParameters: []
+    cleanQueryParameters: []
+    bodyParameters:
+      ID:
+        custom: []
+        name: ID
+        description: 'Identifiant de la publication signalée.'
+        required: true
+        example: 105
+        type: integer
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+      title:
+        custom: []
+        name: title
+        description: 'Titre de la publication.'
+        required: true
+        example: 'Une semaine sans voiture'
+        type: string
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+      authorID:
+        custom: []
+        name: authorID
+        description: "Identifiant de l'auteur de la publication."
+        required: true
+        example: 12
+        type: integer
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+      result:
+        custom: []
+        name: result
+        description: 'Motif du signalement.'
+        required: true
+        example: 'Contenu inapproprié'
+        type: string
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+      content:
+        custom: []
+        name: content
+        description: Précisions.
+        required: false
+        example: 'Propos insultants dans la description.'
+        type: string
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: true
+        deprecated: false
+    cleanBodyParameters:
+      ID: 105
+      title: 'Une semaine sans voiture'
+      authorID: 12
+      result: 'Contenu inapproprié'
+      content: 'Propos insultants dans la description.'
+    fileParameters: []
+    responses:
+      -
+        custom: []
+        status: 200
+        content: '{"message": "Formulaire soumis avec succès"}'
+        headers: []
+        description: ''
+      -
+        custom: []
+        status: 401
+        content: '{"message": "Unauthenticated."}'
+        headers: []
+        description: 'Jeton absent ou invalide'
+      -
+        custom: []
+        status: 403
+        content: '{"message": "Access denied"}'
+        headers: []
+        description: 'Clé X-API-KEY absente ou invalide'
+      -
+        custom: []
+        status: 422
+        content: |
+          {
+            "message": "The content field is required.",
+            "errors": {
+              "content": [
+                "The content field is required."
+              ]
+            }
+          }
+        headers: []
+        description: 'Données invalides'
+    responseFields: []
+    auth:
+      - headers
+      - Authorization
+      - 'Bearer aeEfP6bZ46DkvV31d5hac8g'
+    controller: null
+    method: null
+    route: null

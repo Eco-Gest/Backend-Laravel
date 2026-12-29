@@ -1,86 +1,78 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Api;
 
-use App\Events\CommentEvent;
 use App\Http\Controllers\Controller;
-use App\Models\Comment;
+use App\Http\Requests\Social\CommentRequest;
+use App\Http\Resources\CommentResource;
+use App\Services\Contracts\CommentServiceInterface;
 use Illuminate\Http\Request;
-use App\Models\Post;
-use App\Models\User;
-use App\Notifications\PostCommented;
-use App\Services\UserService;
+use Illuminate\Http\Response;
 
-class CommentController extends Controller
+final class CommentController extends Controller
 {
+    public function __construct(
+        private readonly CommentServiceInterface $comments,
+    ) {}
 
-    protected UserService $userService;
-    public function __construct(UserService $userService)
+    /**
+     * Commenter une publication
+     *
+     * Notifie tous les participants, sauf l'auteur du commentaire.
+     *
+     * @group Commentaires
+     * @urlParam postId integer required Identifiant de la publication. Example: 105
+     * @bodyParam content string required Texte du commentaire. Example: Je te rejoins !
+     * @responseFile 200 docs/api/responses/comment.json
+     * @response 404 scenario="Publication introuvable" {"message": "Not Found"}
+     * @responseFile 422 scenario="Données invalides" docs/api/responses/validation-error.json
+     * @response 403 scenario="Clé X-API-KEY absente ou invalide" {"message": "Access denied"}
+     * @response 401 scenario="Jeton absent ou invalide" {"message": "Unauthenticated."}
+     */
+    public function store(CommentRequest $request, int $postId): CommentResource
     {
-        $this->userService = $userService;
+        return new CommentResource($this->comments->comment($this->actorId($request), $postId, $request->commentContent()));
     }
 
     /**
-     * Comment a post.
+     * Modifier un commentaire
+     *
+     * Réservé à l'auteur du commentaire.
+     *
+     * @group Commentaires
+     * @urlParam id integer required Identifiant du commentaire. Example: 88
+     * @bodyParam content string required Nouveau texte. Example: Je te rejoins dès lundi !
+     * @responseFile 200 docs/api/responses/comment.json
+     * @response 403 scenario="Pas l'auteur" {"message": "This action is unauthorized."}
+     * @response 404 scenario="Commentaire introuvable" {"message": "Not Found"}
+     * @responseFile 422 scenario="Données invalides" docs/api/responses/validation-error.json
+     * @response 403 scenario="Clé X-API-KEY absente ou invalide" {"message": "Access denied"}
+     * @response 401 scenario="Jeton absent ou invalide" {"message": "Unauthenticated."}
      */
-    public function store(Request $request, int $postId)
+    public function update(CommentRequest $request, int $id): CommentResource
     {
-        $user = $this->userService->getUser();
-        $post = Post::where('id', $postId)->firstOrFail();
-
-        $validated = $request->validate([
-            'content' => "required|string",
-        ]);
-
-        $comment = Comment::create([
-            'post_id' => $postId,
-            'author_id' => $user->id,
-            'content' => $validated['content']
-        ]);
-
-        $comment->save();
-
-        foreach ($post->userPostParticipation as $participant) {
-            if ($participant->participant_id != $user->id) {
-                $participant = User::where('id', $participant->participant_id)->first();
-                $participant->notify(new PostCommented($user, $post, $comment));
-            }
-        }
-
-        return response()->json($comment);
+        return new CommentResource($this->comments->update($this->actorId($request), $id, $request->commentContent()));
     }
 
     /**
-     * Edit a comment from a post.
+     * Supprimer un commentaire
+     *
+     * Réservé à l'auteur du commentaire.
+     *
+     * @group Commentaires
+     * @urlParam id integer required Identifiant du commentaire. Example: 88
+     * @response 200 scenario="Succès (corps vide)" {}
+     * @response 403 scenario="Pas l'auteur" {"message": "This action is unauthorized."}
+     * @response 404 scenario="Commentaire introuvable" {"message": "Not Found"}
+     * @response 403 scenario="Clé X-API-KEY absente ou invalide" {"message": "Access denied"}
+     * @response 401 scenario="Jeton absent ou invalide" {"message": "Unauthenticated."}
      */
-    public function update(Request $request, int $id)
+    public function destroy(Request $request, int $id): Response
     {
-        $user = auth()->user();
+        $this->comments->delete($this->actorId($request), $id);
 
-        if ($user === null) {
-            return response()->json([
-                'message' => 'User not found.'
-            ], 404);
-        }
-
-        $comment = Comment::where('id', $id)->firstOrFail();
-
-        $validated = $request->validate([
-            'content' => "required|string",
-        ]);
-
-        $comment->update($validated);
-        return response()->json($comment);
+        return new Response();
     }
-
-
-    /**
-     * Remove a comment from a post.
-     */
-    public function destroy(int $id)
-    {
-        $comment = Comment::where('id', $id)->firstOrFail();
-        $comment->delete();
-    }
-
 }

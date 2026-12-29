@@ -1,73 +1,57 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
-use App\Models\Tag;
-use App\Models\Post;
-use App\Models\TagPost;
-use Illuminate\Support\Facades\DB;
+use App\Repositories\Contracts\TagRepositoryInterface;
+use App\Services\Contracts\TagServiceInterface;
+use App\Services\DTO\Output\TagOutput;
+use App\Services\Exceptions\NotFoundException;
+use App\Services\Mappers\CatalogMapper;
+use App\Services\Mappers\PostMapper;
+use Override;
 
-use DateTime;
-
-class TagService
+final class TagService implements TagServiceInterface
 {
-    public function addTagsToPost(array $tags)
+    private const SEARCHED_TAGS = 5;
+
+    public function __construct(
+        private readonly TagRepositoryInterface $tags,
+        private readonly CatalogMapper $catalog,
+        private readonly PostMapper $mapper,
+    ) {}
+
+    #[Override]
+    public function all(): array
     {
-        $allTags = Tag::get();
-        $tagsToAttach = [];
-
-        foreach ($tags as $tag) {
-            if (!in_array($tag['label'], $allTags->pluck('label')->toArray())) {
-                $newTag = Tag::create(['label' => $tag['label']]);
-                $newTag->save();
-                $tagsToAttach[] = $newTag->id;
-            } else {
-                $tagsToAttach[] = $allTags->where('label', $tag['label'])->first()->id;
-            }
-        }
-
-        return $tagsToAttach;
+        return array_map($this->catalog->toTagOutput(...), $this->tags->all());
     }
 
-    public function updateTagsToPost(Post $post, array $updatedTags)
+    #[Override]
+    public function create(string $label): TagOutput
     {
-        $oldTags = []; //
-        $newTags = $this->addTagsToPost($updatedTags); // 1, 3, 8
-        $tagsToDetach = [];
-        $tagsToAttach = [];
-
-        // dd($updatedTags); 
-        foreach (($post->tags)->toArray() as $tag) {
-            $oldTags[] = $tag['id'];
-            if (!in_array($tag['id'], $newTags)) {
-                $tagsToDetach[] = $tag['id'];
-            }
-        }
-
-        foreach ($newTags as $newTag => $newId) {
-            if (!in_array($newId, $oldTags)) {
-                $tagsToAttach[] = $newId;
-            }
-        }
-
-        $tagsToUpdate = array('attach' => $tagsToAttach, 'detach' => $tagsToDetach);
-
-        $post->tags()->attach($tagsToUpdate['attach']);
-        $post->tags()->detach($tagsToUpdate['detach']);
-        $postUpdated = $post;
-
-        return $postUpdated;
+        return $this->catalog->toTagOutput($this->tags->findByLabel($label) ?? $this->tags->create($label));
     }
 
-    public function searchTag(string $q)
+    #[Override]
+    public function show(string $label): TagOutput
     {
-        $tags = Tag::where('label', 'ILIKE', '%' . $q . '%')->take(5)->get();
-        $res = [];
-        foreach ($tags as $tag) {
-            foreach ($tag->tag_post as $tag_post) {
-                $res[] = $tag_post->load('posts')->posts;
-            }
-        }
-        return $res;
+        return $this->catalog->toTagOutput($this->tags->findByLabel($label) ?? throw new NotFoundException());
+    }
+
+    #[Override]
+    public function idsForLabels(array $labels): array
+    {
+        return array_map(
+            fn(string $label): int => ($this->tags->findByLabel($label) ?? $this->tags->create($label))->id,
+            array_values(array_unique($labels)),
+        );
+    }
+
+    #[Override]
+    public function searchTag(string $query): array
+    {
+        return array_map($this->mapper->toOutput(...), $this->tags->postsOfMatchingTags($query, self::SEARCHED_TAGS));
     }
 }

@@ -1,34 +1,33 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Api;
 
-use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
-use App\Services\PostService;
-use App\Services\UserService;
-use App\Models\Post;
-use App\Models\User;
+use App\Http\Resources\SearchResource;
+use App\Services\Contracts\SearchServiceInterface;
+use Illuminate\Http\Request;
 
-class SearchController extends Controller
+final class SearchController extends Controller
 {
-    protected PostService $postService;
-    protected UserService $userService;
+    public function __construct(
+        private readonly SearchServiceInterface $search,
+    ) {}
 
-    public function __construct(PostService $postService, UserService $userService)
+    /**
+     * Rechercher
+     *
+     * Utilisateurs dont le pseudo ou l'e-mail contient `q` (10 max) et publications dont le titre, la description ou un tag contient `q`. Recherche insensible à la casse. Les publications non visibles sont exclues.
+     *
+     * @group Recherche
+     * @urlParam q string required Texte recherché. Example: velo
+     * @responseFile 200 docs/api/responses/search.json
+     * @response 403 scenario="Clé X-API-KEY absente ou invalide" {"message": "Access denied"}
+     * @response 401 scenario="Jeton absent ou invalide" {"message": "Unauthenticated."}
+     */
+    public function getResult(Request $request, string $query): SearchResource
     {
-        $this->postService = $postService;
-        $this->userService = $userService;
-    }
-    public function getResult(string $q)
-    {
-        // Participants list with details
-        $users = $this->userService->searchByUsernameOrEmail($q);
-        $result['users'] = $users;
-        
-        // Posts list with details
-        $posts = $this->postService->searchPost($q);
-        $result['posts'] = $posts;
-
-        return response()->json($result);
+        return new SearchResource($this->search->search($this->actorId($request), $query));
     }
 }
