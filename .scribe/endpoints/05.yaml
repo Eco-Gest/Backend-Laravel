@@ -1,0 +1,166 @@
+name: Likes
+description: ''
+endpoints:
+  -
+    custom: []
+    httpMethods:
+      - POST
+    uri: 'api/posts/{postId}/likes'
+    metadata:
+      custom: []
+      groupName: Likes
+      groupDescription: ''
+      subgroup: ''
+      subgroupDescription: ''
+      title: 'Liker une publication'
+      description: "Notifie l'auteur de la publication."
+      authenticated: true
+      deprecated: false
+    headers:
+      Authorization: 'Bearer {ACCESS_TOKEN}'
+      Content-Type: application/json
+      Accept: application/json
+      X-API-KEY: '{API_KEY}'
+    urlParameters:
+      postId:
+        custom: []
+        name: postId
+        description: 'Identifiant de la publication.'
+        required: true
+        example: 105
+        type: integer
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+    cleanUrlParameters:
+      postId: 105
+    queryParameters: []
+    cleanQueryParameters: []
+    bodyParameters: []
+    cleanBodyParameters: []
+    fileParameters: []
+    responses:
+      -
+        custom: []
+        status: 200
+        content: |
+          {
+            "id": 540,
+            "post_id": 105,
+            "user_id": 27,
+            "created_at": "2026-11-02T09:15:00.000000Z",
+            "updated_at": "2026-11-02T09:15:00.000000Z"
+          }
+        headers: []
+        description: ''
+      -
+        custom: []
+        status: 400
+        content: '{"error": "Post already liked."}'
+        headers: []
+        description: 'Déjà liké'
+      -
+        custom: []
+        status: 401
+        content: '{"message": "Unauthenticated."}'
+        headers: []
+        description: 'Jeton absent ou invalide'
+      -
+        custom: []
+        status: 403
+        content: '{"message": "Access denied"}'
+        headers: []
+        description: 'Clé X-API-KEY absente ou invalide'
+      -
+        custom: []
+        status: 404
+        content: '{"error": "Post not found."}'
+        headers: []
+        description: 'Publication introuvable'
+    responseFields: []
+    auth:
+      - headers
+      - Authorization
+      - 'Bearer aeEfP6bZ46DkvV31d5hac8g'
+    controller: null
+    method: null
+    route: null
+  -
+    custom: []
+    httpMethods:
+      - DELETE
+    uri: 'api/posts/{postId}/likes'
+    metadata:
+      custom: []
+      groupName: Likes
+      groupDescription: ''
+      subgroup: ''
+      subgroupDescription: ''
+      title: 'Retirer son like'
+      description: ''
+      authenticated: true
+      deprecated: false
+    headers:
+      Authorization: 'Bearer {ACCESS_TOKEN}'
+      Content-Type: application/json
+      Accept: application/json
+      X-API-KEY: '{API_KEY}'
+    urlParameters:
+      postId:
+        custom: []
+        name: postId
+        description: 'Identifiant de la publication.'
+        required: true
+        example: 105
+        type: integer
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+    cleanUrlParameters:
+      postId: 105
+    queryParameters: []
+    cleanQueryParameters: []
+    bodyParameters: []
+    cleanBodyParameters: []
+    fileParameters: []
+    responses:
+      -
+        custom: []
+        status: 200
+        content: '"like deleted"'
+        headers: []
+        description: ''
+      -
+        custom: []
+        status: 400
+        content: '{"error": "Post not liked."}'
+        headers: []
+        description: 'Pas de like'
+      -
+        custom: []
+        status: 401
+        content: '{"message": "Unauthenticated."}'
+        headers: []
+        description: 'Jeton absent ou invalide'
+      -
+        custom: []
+        status: 403
+        content: '{"message": "Access denied"}'
+        headers: []
+        description: 'Clé X-API-KEY absente ou invalide'
+      -
+        custom: []
+        status: 404
+        content: '{"error": "Post not found."}'
+        headers: []
+        description: 'Publication introuvable'
+    responseFields: []
+    auth:
+      - headers
+      - Authorization
+      - 'Bearer aeEfP6bZ46DkvV31d5hac8g'
+    controller: null
+    method: null
+    route: null

@@ -1,0 +1,25 @@
+[
+  {
+    "id": 310,
+    "participant_id": 12,
+    "post_id": 105,
+    "is_completed": false,
+    "created_at": "2026-11-02T09:15:00.000000Z",
+    "updated_at": "2026-11-02T09:15:00.000000Z",
+    "posts": {
+      "id": 105,
+      "category_id": 1,
+      "author_id": 12,
+      "title": "Une semaine sans voiture",
+      "description": "Je vais au travail à vélo toute la semaine.",
+      "image": "public/posts/105.jpg",
+      "position": "Lyon",
+      "type": "challenge",
+      "level": "medium",
+      "start_date": "2026-11-03",
+      "end_date": "2026-11-09",
+      "created_at": "2026-11-02T09:15:00.000000Z",
+      "updated_at": "2026-11-02T09:15:00.000000Z"
+    }
+  }
+]

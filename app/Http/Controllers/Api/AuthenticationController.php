@@ -1,204 +1,136 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Api;
 
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
-use App\Http\Controllers\Controller;
-use App\Models\User;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Validator;
-use App\Services\UserService;
-use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Password;
-use Exception;
-use Illuminate\Auth\Events\PasswordReset;
-use Illuminate\Support\Str;
-use Illuminate\Support\Facades\DB;
+use App\Http\Requests\Auth\ChangePasswordRequest;
+use App\Http\Requests\Auth\LoginRequest;
+use App\Http\Requests\Auth\RegisterRequest;
+use App\Http\Requests\Auth\RequestPasswordResetRequest;
+use App\Http\Requests\Auth\ResetPasswordRequest;
+use App\Http\Resources\TokenResource;
+use App\Services\Contracts\AuthServiceInterface;
+use Illuminate\Http\JsonResponse;
 
-class AuthenticationController extends Controller
+final class AuthenticationController
 {
-  protected UserService $userService;
-  public function __construct(UserService $userService)
-  {
-    $this->userService = $userService;
-  }
+    private const PASSWORD_UPDATED = ['status' => 200, 'message' => 'Password updated successfully.', 'data' => []];
 
-  public function login(Request $request)
-  {
-    if (!Auth::attempt($request->only('email', 'password'))) {
-      return response()->json([
-        'message' => 'Login information is invalid.'
-      ], 400);
+    public function __construct(
+        private readonly AuthServiceInterface $auth,
+    ) {}
+
+    /**
+     * Connexion
+     *
+     * Échange l'e-mail et le mot de passe contre un jeton d'accès Bearer.
+     *
+     * @group Authentification
+     * @unauthenticated
+     * @bodyParam email string required Adresse e-mail du compte. Example: camille_verte@example.com
+     * @bodyParam password string required Mot de passe. Example: Ecogest!2026
+     * @responseField access_token string Jeton à envoyer dans le header `Authorization: Bearer {access_token}`.
+     * @responseField token_type string Toujours `Bearer`.
+     * @responseFile 200 docs/api/responses/token.json
+     * @response 400 scenario="Identifiants invalides" {"message": "Login information is invalid."}
+     * @response 403 scenario="Clé X-API-KEY absente ou invalide" {"message": "Access denied"}
+     */
+    public function login(LoginRequest $request): TokenResource
+    {
+        return new TokenResource($this->auth->login($request->email(), $request->password()));
     }
 
-    $user = User::where('email', $request['email'])->firstOrFail();
-    $token = $user->createToken('authToken')->plainTextToken;
-
-    return response()->json([
-      'access_token' => $token,
-      'token_type' => 'Bearer',
-    ]);
-  }
-
-  /**
-   * Summary of register
-   * @param \Illuminate\Http\Request $request
-   * @return mixed
-   */
-  public function register(Request $request)
-  {
-    $validatorEmail = Validator::make($request->all(), [
-      'email' => 'required|email',
-    ]);
-
-    if ($validatorEmail->fails()) {
-      return response()->json([
-        'message' => 'Email format is invalid.'
-      ], 400);
+    /**
+     * Inscription
+     *
+     * Crée un compte public avec le badge de départ et renvoie directement un jeton d'accès.
+     *
+     * @group Authentification
+     * @unauthenticated
+     * @bodyParam email string required Adresse e-mail valide et unique. Example: camille_verte@example.com
+     * @bodyParam username string required Pseudo unique, entre 5 et 29 caractères. Example: camille_verte
+     * @bodyParam password string required Au moins 8 caractères dont une minuscule, une majuscule, un chiffre et un caractère spécial. Example: Ecogest!2026
+     * @responseField access_token string Jeton à envoyer dans le header `Authorization: Bearer {access_token}`.
+     * @responseField token_type string Toujours `Bearer`.
+     * @responseFile 200 docs/api/responses/token.json
+     * @response 400 scenario="E-mail invalide" {"message": "Email format is invalid."}
+     * @response 400 scenario="Pseudo invalide" {"message": "Username format is invalid (it musts contain between 5 & 29 characters)."}
+     * @response 400 scenario="Mot de passe trop faible" {"message": "Password format is invalid."}
+     * @response 409 scenario="E-mail déjà utilisé" {"message": "Email already used."}
+     * @response 409 scenario="Pseudo déjà utilisé" {"message": "Username already used."}
+     * @response 403 scenario="Clé X-API-KEY absente ou invalide" {"message": "Access denied"}
+     */
+    public function register(RegisterRequest $request): TokenResource
+    {
+        return new TokenResource($this->auth->register($request->toDto()));
     }
 
-    if (User::where('email', $request['email'])->count() > 0) {
-      return response()->json([
-        'message' => 'Email already used.'
-      ], 409);
+    /**
+     * Changer son mot de passe
+     *
+     * **Attention** : le code HTTP est toujours 200, le résultat est dans le champ `status` du corps (écart E-12).
+     *
+     * @group Authentification
+     * @bodyParam old_password string required Mot de passe actuel. Example: Ecogest!2026
+     * @bodyParam new_password string required Nouveau mot de passe, différent de l'actuel, même règle qu'à l'inscription. Example: Ecogest!2027
+     * @bodyParam confirm_password string required Identique à `new_password`. Example: Ecogest!2027
+     * @responseField status integer 200 en cas de succès, 400 sinon.
+     * @responseField message string Message de résultat.
+     * @responseFile 200 docs/api/responses/password-result.json
+     * @response 200 scenario="Ancien mot de passe incorrect" {"status": 400, "message": "Check your old password.", "data": []}
+     * @response 403 scenario="Clé X-API-KEY absente ou invalide" {"message": "Access denied"}
+     * @response 401 scenario="Jeton absent ou invalide" {"message": "Unauthenticated."}
+     */
+    public function changePassword(ChangePasswordRequest $request): JsonResponse
+    {
+        $this->auth->changePassword($request->toDto());
+
+        return new JsonResponse(self::PASSWORD_UPDATED);
     }
 
-    $validatorUsername = Validator::make($request->all(), [
-      'username' => 'required|string|min:5|max:29'
-    ]);
+    /**
+     * Mot de passe oublié : demande
+     *
+     * Envoie un e-mail contenant un lien de réinitialisation avec un jeton à usage unique.
+     *
+     * @group Authentification
+     * @unauthenticated
+     * @bodyParam email string required E-mail du compte. Example: camille_verte@example.com
+     * @response 200 {"message": "Email sent to reset password"}
+     * @response 404 scenario="Compte introuvable" {"message": "Not Found"}
+     * @responseFile 422 scenario="Données invalides" docs/api/responses/validation-error.json
+     * @response 403 scenario="Clé X-API-KEY absente ou invalide" {"message": "Access denied"}
+     */
+    public function requestResetPassword(RequestPasswordResetRequest $request): JsonResponse
+    {
+        $this->auth->requestPasswordReset($request->email());
 
-    if ($validatorUsername->fails()) {
-      return response()->json([
-        'message' => 'Username format is invalid (it musts contain between 5 & 29 characters).'
-      ], 400);
+        return new JsonResponse(['message' => 'Email sent to reset password']);
     }
 
-    if (User::where('username', $request['username'])->count() > 0) {
-      return response()->json([
-        'message' => 'Username already used.'
-      ], 409);
+    /**
+     * Mot de passe oublié : réinitialisation
+     *
+     * Définit un nouveau mot de passe à partir du jeton reçu par e-mail.
+     *
+     * Le jeton est à usage unique et expire au bout de 60 minutes. **Attention** : le code HTTP est toujours 200, le résultat est dans le champ `status` (écart E-12).
+     *
+     * @group Authentification
+     * @unauthenticated
+     * @bodyParam token string required Jeton reçu par e-mail (64 caractères). Example: Zx8Lq0...
+     * @bodyParam email string required E-mail du compte. Example: camille_verte@example.com
+     * @bodyParam password string required Nouveau mot de passe (même règle qu'à l'inscription). Example: Ecogest!2027
+     * @bodyParam confirm_password string required Identique à `password`. Example: Ecogest!2027
+     * @responseFile 200 docs/api/responses/password-result.json
+     * @response 200 scenario="Jeton invalide ou expiré" {"status": 400, "message": "This password reset token is invalid.", "data": []}
+     * @response 404 scenario="Compte introuvable" {"message": "Not Found"}
+     * @response 403 scenario="Clé X-API-KEY absente ou invalide" {"message": "Access denied"}
+     */
+    public function resetPassword(ResetPasswordRequest $request): JsonResponse
+    {
+        $this->auth->resetPassword($request->toDto());
+
+        return new JsonResponse(self::PASSWORD_UPDATED);
     }
-
-    $validatorPassword = Validator::make($request->all(), [
-      'password' => [
-        'required',
-        'min:8',
-        'regex:/^.*(?=.{8,})(?=.*\d)(?=.*[a-z])(?=.*[A-Z])(?=.*\W).*$/'
-      ]
-    ]);
-
-    if ($validatorPassword->fails()) {
-      return response()->json([
-        'message' => 'Password format is invalid.'
-      ], 400);
-    }
-
-    $user = User::create([
-      'email' => $request['email'],
-      'username' => $request['username'],
-      'password' => Hash::make($request['password']),
-    ]);
-    $token = $user->createToken('authToken')->plainTextToken;
-
-    return response()->json([
-      'access_token' => $token,
-      'token_type' => 'Bearer',
-    ]);
-  }
-
-  public function changePassword(Request $request)
-  {
-    $user = $this->userService->getUser();
-    $input = $request->all();
-
-    $rules = array(
-      'old_password' => 'required',
-      'new_password' => [
-        'password' =>
-          'required',
-        'min:8',
-        'regex:/^.*(?=.{8,})(?=.*\d)(?=.*[a-z])(?=.*[A-Z])(?=.*\W).*$/'
-      ],
-      'confirm_password' => 'required|same:new_password',
-    );
-    $validator = Validator::make($input, $rules);
-    if ($validator->fails()) {
-      $arr = array("status" => 400, "message" => $validator->errors()->first(), "data" => array());
-    } else {
-      try {
-        if ((Hash::check(request('old_password'), Auth::user()->password)) == false) {
-          $arr = array("status" => 400, "message" => "Check your old password.", "data" => array());
-        } else if ((Hash::check(request('new_password'), Auth::user()->password)) == true) {
-          $arr = array("status" => 400, "message" => "Please enter a password which is not similar then current password.", "data" => array());
-        } else {
-          User::where('id', $user->id)->update(['password' => Hash::make($input['new_password'])]);
-          $arr = array("status" => 200, "message" => "Password updated successfully.", "data" => array());
-        }
-      } catch (Exception $ex) {
-        $msg = $ex->getMessage();
-        $arr = array("status" => 400, "message" => $msg, "data" => array());
-      }
-    }
-    return response()->json($arr);
-  }
-  public function requestResetPassword(Request $request)
-  {
-    $validatedData = $request->validate([
-      'email' => 'required|email'
-    ]);
-
-    $user = User::where('email', $validatedData['email'])->firstOrFail();
-    $token = Str::random(64);
-
-    DB::table('password_reset_tokens')->insert([
-      'email' => $request->email,
-      'token' => $token,
-      'created_at' => now()
-    ]);
-
-    $data = [
-      'email' => $validatedData['email'],
-      'token' => $token,
-    ];
-
-    Mail::to($data['email'])->send(new \App\Mail\ResetPasswordMail($data));
-
-    return response()->json(['message' => 'Email sent to reset password']);
-  }
-
-  public function resetPassword(Request $request)
-  {
-    $input = $request->all();
-
-    $rules = array(
-      'token' => 'required',
-      'email' => 'required|email',
-      'password' => [
-        'password' =>
-          'required',
-        'min:8',
-        'regex:/^.*(?=.{8,})(?=.*\d)(?=.*[a-z])(?=.*[A-Z])(?=.*\W).*$/'
-      ],
-      'confirm_password' => 'required|same:password',
-    );
-
-    DB::table('password_reset_tokens')->where(['email' => $request->email, 'token' => $request->token])->first();
-    $user = User::where('email', $request->email)->firstOrFail();
-    $validator = Validator::make($input, $rules);
-    if ($validator->fails()) {
-      $arr = array("status" => 400, "message" => $validator->errors()->first(), "data" => array());
-    } else {
-      try {
-          User::where('id', $user->id)->update(['password' => Hash::make($input['password'])]);
-          $arr = array("status" => 200, "message" => "Password updated successfully.", "data" => array());
-        
-      } catch (Exception $ex) {
-        $msg = $ex->getMessage();
-        $arr = array("status" => 400, "message" => $msg, "data" => array());
-      }
-    }
-    return response()->json($arr);
-  }
-
 }

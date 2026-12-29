@@ -1,0 +1,65 @@
+name: Quality gate
+
+# Mêmes contrôles que le hook pre-push (docs/claude-tasks/quality-gate.md).
+# À déclarer comme « required status check » dans la protection des branches develop et master.
+on:
+  pull_request:
+    branches: ["develop", "master"]
+
+concurrency:
+  group: quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: ecogest
+          POSTGRES_PASSWORD: ecogest
+          POSTGRES_DB: ecogest_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U ecogest"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DB_CONNECTION: pgsql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_USERNAME: ecogest
+      DB_PASSWORD: ecogest
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          extensions: pdo_pgsql, pgsql, zip, bcmath, gd
+          coverage: pcov
+          tools: composer:v2
+
+      - name: Dépendances
+        run: composer install --no-interaction --no-progress --no-scripts
+
+      - name: Environnement
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Quality gate PHP
+        run: composer quality
+
+      - name: Secrets (Gitleaks)
+        run: docker run --rm -v "$PWD":/repo zricethezav/gitleaks:v8.24.2 git /repo --no-banner --redact -v
+
+      - name: Lint du contrat OpenAPI (Redocly)
+        run: docker run --rm -v "$PWD/docs/api":/spec redocly/cli:1.25.11 lint /spec/openapi.yaml --format=summary

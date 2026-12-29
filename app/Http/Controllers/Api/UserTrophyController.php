@@ -1,135 +1,53 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\Category;
-use App\Models\UsersRelation;
-use App\Models\User;
-use App\Models\UserTrophy;
+use App\Http\Resources\TrophyResource;
+use App\Services\Contracts\TrophyServiceInterface;
 use Illuminate\Http\Request;
-use App\Services\UserService;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
-class UserTrophyController extends Controller
+final class UserTrophyController extends Controller
 {
-    protected UserService $userService;
-    public function __construct(UserService $userService)
+    public function __construct(
+        private readonly TrophyServiceInterface $trophies,
+    ) {}
+
+    /**
+     * Trophées d'un utilisateur
+     *
+     * Un trophée est gagné tous les 250 points dans une catégorie.
+     *
+     * @group Gamification
+     * @urlParam userId integer required Identifiant de l'utilisateur. Example: 12
+     * @responseFile 200 docs/api/responses/trophies.json
+     * @response 400 scenario="Compte privé non suivi" {"error": "User private"}
+     * @response 404 scenario="Utilisateur introuvable" {"message": "Not Found"}
+     * @response 403 scenario="Clé X-API-KEY absente ou invalide" {"message": "Access denied"}
+     * @response 401 scenario="Jeton absent ou invalide" {"message": "Unauthenticated."}
+     */
+    public function index(Request $request, int $userId): AnonymousResourceCollection
     {
-        $this->userService = $userService;
+        return TrophyResource::collection($this->trophies->trophiesOf($this->actorId($request), $userId));
     }
 
     /**
-     * Recover all trophies of a user.
+     * Trophée d'une catégorie
+     *
+     * @group Gamification
+     * @urlParam userId integer required Identifiant de l'utilisateur. Example: 12
+     * @urlParam id integer required Identifiant de la catégorie. Example: 1
+     * @responseFile 200 docs/api/responses/trophy.json
+     * @response 400 scenario="Compte privé non suivi" {"error": "User private"}
+     * @response 404 scenario="Aucun trophée" {"error": "Trophy not found."}
+     * @response 403 scenario="Clé X-API-KEY absente ou invalide" {"message": "Access denied"}
+     * @response 401 scenario="Jeton absent ou invalide" {"message": "Unauthenticated."}
      */
-    public function index(int $userId)
+    public function show(Request $request, int $userId, int $categoryId): TrophyResource
     {
-        $user = User::where('id', $userId)->firstOrFail();
-        $userAuthenticated = auth()->user();
-
-        if (!$userAuthenticated || !$user) {
-            return response()->json(['error' => 'User not found.'], 404);
-        }
-        if ($user->is_private) {
-            $userAuthenticatedFollowing = UsersRelation::where(['status' => 'approved', 'following_id' => $user->id, 'follower_id' => $userAuthenticated->id]);
-            if ($userAuthenticatedFollowing->count() < 1 && $userId != $userAuthenticated->id) {
-                return response()->json(['error' => 'User private'], 400);
-            }
-        }
-
-        $userTrophies = UserTrophy::where('user_id', $user->id)->get();
-
-        if (!$userTrophies) {
-            return response()->json(['error' => 'Trophy of user not found.'], 404);
-        }
-
-        foreach ($userTrophies as $userTrophy) {
-            $userTrophy->categories;
-        }
-        return response()->json($userTrophies);
-    }
-
-    /**
-     * Store a new trophy for user.
-     */
-    public function store(Request $request)
-    {
-        $user = $this->userService->getUser();
-
-        $validated = $request->validate([
-            'category_id' => 'required',
-        ]);
-
-        $category = Category::where('id', $request['category_id'])->first();
-        if (!$category) {
-            return response()->json(['error' => 'Category not found.'], 404);
-        }
-
-        $userTrophy = UserTrophy::create([
-            'user_id' => $user->id,
-            'category_id' => $category->id,
-        ]);
-
-        $userTrophy->save();
-        return response()->json($userTrophy);
-    }
-
-    /**
-     * Display a trophy of a user.
-     */
-    public function show(int $userId, int $categoryId)
-    {
-        $user = User::where('id', $userId)->firstOrFail();
-        $userAuthenticated = auth()->user();
-
-        if (!$userAuthenticated || !$user) {
-            return response()->json(['error' => 'User not found.'], 404);
-        }
-        if ($user->is_private) {
-            $userAuthenticatedFollowing = UsersRelation::where(['status' => 'approved', 'following_id' => $user->id, 'follower_id' => $userAuthenticated->id]);
-            if ($userAuthenticatedFollowing->count() < 1 && $userId != $userAuthenticated->id) {
-                return response()->json(['error' => 'User private'], 400);
-            }
-        }
-
-        $userTrophy = UserTrophy::where(['user_id' => $user->id, 'category_id' => $categoryId])->first();
-
-        if (!$userTrophy) {
-            return response()->json(['error' => 'Trophy not found.'], 404);
-        }
-
-        $userTrophy->categories;
-        return response()->json($userTrophy);
-    }
-
-    /**
-     * Update a trophy of a user.
-     */
-    public function update(Request $request)
-    {
-        $user = auth()->user();
-
-        $userTrophy = UserTrophy::where('user_id', $user->id)->first();
-
-        if (!$user) {
-            return response()->json(['error' => 'User not found.'], 404);
-        }
-
-        $validated = $request->validate([
-            'category_id' => 'nullable|integer',
-        ]);
-
-        $userTrophy->update($validated);
-
-        return response()->json($userTrophy);
-    }
-
-    /**
-     * Remove a trophy of a user.
-     */
-    public function destroy(int $id)
-    {
-        $userTrophy = UserTrophy::where('id', $id)->firstOrFail();
-
-        $userTrophy->delete();
+        return new TrophyResource($this->trophies->trophyInCategory($this->actorId($request), $userId, $categoryId));
     }
 }

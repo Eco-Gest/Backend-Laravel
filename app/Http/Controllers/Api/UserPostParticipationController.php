@@ -1,318 +1,110 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Api;
 
-use App\Models\Reward;
-use App\Models\UsersRelation;
-use App\Models\UserPostParticipation;
-use App\Services\PostService;
-use App\Services\UserPointService;
-use App\Services\UserService;
-use DateTime;
-use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
-use App\Models\User;
-use App\Models\Post;
-use App\Models\UserPointCategory;
+use App\Http\Requests\Post\ParticipationRequest;
+use App\Http\Resources\ParticipationResource;
+use App\Services\Contracts\ParticipationServiceInterface;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Response;
 
-
-class UserPostParticipationController extends Controller
+final class UserPostParticipationController extends Controller
 {
-    protected UserPointService $userPointService;
-    protected PostService $postService;
-    protected UserService $userService;
+    public function __construct(
+        private readonly ParticipationServiceInterface $participations,
+    ) {}
 
-    public function __construct(UserPointService $userPointService, PostService $postService, UserService $userService)
+    /**
+     * Participants d'une publication
+     *
+     * @group Participations
+     * @urlParam postId integer required Identifiant de la publication. Example: 105
+     * @responseFile 200 docs/api/responses/participants.json
+     * @response 403 scenario="Clé X-API-KEY absente ou invalide" {"message": "Access denied"}
+     * @response 401 scenario="Jeton absent ou invalide" {"message": "Unauthenticated."}
+     */
+    public function getParticipantsByPostId(int $postId): AnonymousResourceCollection
     {
-        $this->userPointService = $userPointService;
-        $this->postService = $postService;
-        $this->userService = $userService;
+        return ParticipationResource::collection($this->participations->participants($postId));
     }
 
     /**
-     * Get the participants of a post
+     * Rejoindre un défi
+     *
+     * Crée une participation non terminée pour l'utilisateur connecté.
+     *
+     * @group Participations
+     * @urlParam postId integer required Identifiant de la publication. Example: 105
+     * @responseFile 200 docs/api/responses/participation.json
+     * @response 400 scenario="Déjà participant" {"error": "User already participate to this post."}
+     * @response 404 scenario="Publication introuvable" {"error": "Post not found."}
+     * @response 403 scenario="Clé X-API-KEY absente ou invalide" {"message": "Access denied"}
+     * @response 401 scenario="Jeton absent ou invalide" {"message": "Unauthenticated."}
      */
-    public function getParticipantsByPostId(int $postId)
+    public function store(ParticipationRequest $request, int $postId): ParticipationResource
     {
-
-        $userPostParticipations = UserPostParticipation::where('post_id', $postId)->get();
-
-        if (!$userPostParticipations) {
-            return response()->json(['error' => 'User post participation not found'], 404);
-        }
-
-        foreach ($userPostParticipations as $userPostParticipation) {
-            $userPostParticipation->users;
-        }
-
-        return response()->json($userPostParticipations);
+        return new ParticipationResource($this->participations->join($this->actorId($request), $postId));
     }
 
     /**
-     * Add a participant on a post
+     * Modifier ma participation
+     *
+     * Change l'état terminé / non terminé **sans attribuer de points**. Pour terminer un défi et gagner les points, utiliser `PATCH /api/posts/{postId}/participants/completed` (écart E-07).
+     *
+     * @group Participations
+     * @urlParam postId integer required Identifiant de la publication. Example: 105
+     * @bodyParam is_completed boolean État de la participation. Example: false
+     * @responseFile 200 docs/api/responses/participation.json
+     * @response 404 scenario="Participation introuvable" {"message": "Not Found"}
+     * @responseFile 422 scenario="Données invalides" docs/api/responses/validation-error.json
+     * @response 403 scenario="Clé X-API-KEY absente ou invalide" {"message": "Access denied"}
+     * @response 401 scenario="Jeton absent ou invalide" {"message": "Unauthenticated."}
      */
-    public function store(Request $request, int $postId)
+    public function update(ParticipationRequest $request, int $postId): ParticipationResource
     {
-        $user = auth()->user();
-
-        if (!$user) {
-            return response()->json(['error' => 'User not found.'], 404);
-        }
-
-        $validated = $request->validate([
-            'is_completed' => 'boolean',
-        ]);
-
-        $post = Post::where('id', $postId)->first();
-        if (!$post) {
-            return response()->json(['error' => 'Post not found.'], 404);
-        }
-
-        $userAlreadyParticipates = UserPostParticipation::where(['post_id' => $postId, 'participant_id' => $user->id])->first();
-
-        if ($userAlreadyParticipates) {
-            return response()->json(['error' => 'User already participate to this post.'], 400);
-        }
-
-        $userPostParticipation = UserPostParticipation::create([
-            'participant_id' => $user->id,
-            'post_id' => $postId,
-            'is_completed' => false,
-        ]);
-        $userAlreadyParticipates = UserPostParticipation::where(['post_id' => $postId, 'participant_id' => $user->id])->first();
-
-        $this->postService->createUserPointCategoryWithZeroPoint($post, $user->id);
-
-        $userPostParticipation->save();
-        return response()->json($userPostParticipation);
+        return new ParticipationResource(
+            $this->participations->updateMine($this->actorId($request), $postId, $request->isCompleted()),
+        );
     }
 
     /**
-     * Display the specified resource.
+     * Quitter un défi
+     *
+     * Supprime la participation de l'utilisateur `userId` (attendu : soi-même, écart E-07).
+     *
+     * @group Participations
+     * @urlParam postId integer required Identifiant de la publication. Example: 105
+     * @urlParam userId integer required Identifiant de l'utilisateur. Example: 12
+     * @response 200 scenario="Succès (corps vide)" {}
+     * @response 404 scenario="Participation introuvable" {"message": "Not Found"}
+     * @response 403 scenario="Clé X-API-KEY absente ou invalide" {"message": "Access denied"}
+     * @response 401 scenario="Jeton absent ou invalide" {"message": "Unauthenticated."}
      */
-    public function show(int $id)
+    public function destroy(Request $request, int $postId, int $userId): Response
     {
-        $userPostParticipation = UserPostParticipation::where('id', $id)->firstOrFail();
+        $this->participations->leave($this->actorId($request), $postId, $userId);
 
-        $user = User::where('id', $userPostParticipation->participant_id)->first();
-        if (!$this->userService->checkIfCanAccessToResource($user->id) || !$this->userService->isUserUnblocked($user->id)) {
-            return response()->json(['error' => 'Access denied'], 403);
-        }
-
-        if (!$userPostParticipation) {
-            return response()->json(['error' => 'User post participation not found.'], 404);
-        }
-
-        return response()->json($userPostParticipation);
+        return new Response();
     }
 
     /**
-     * Update the specified resource in storage.
+     * Terminer un défi
+     *
+     * Marque ma participation comme terminée, m'attribue les points du défi (niveau × nombre de jours) et recalcule mon badge. **Écart E-07** : pas de protection contre un double appel.
+     *
+     * @group Participations
+     * @urlParam postId integer required Identifiant de la publication. Example: 105
+     * @responseFile 200 docs/api/responses/participation.json
+     * @response 404 scenario="Participation ou publication introuvable" {"message": "Not Found"}
+     * @response 403 scenario="Clé X-API-KEY absente ou invalide" {"message": "Access denied"}
+     * @response 401 scenario="Jeton absent ou invalide" {"message": "Unauthenticated."}
      */
-    public function update(Request $request, int $postId)
+    public function endChallenge(Request $request, int $postId): ParticipationResource
     {
-        $user = $this->userService->getUser();
-        $this->authorize('update', $user);
-        $validated = $request->validate([
-            'is_completed' => 'boolean',
-        ]);
-
-        $userPostParticipation = UserPostParticipation::where(['participant_id' => $user->id, 'post_id' => $postId])->firstOrFail();
-
-        $userPostParticipation->update($validated);
-
-        return response()->json($userPostParticipation);
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(int $postId, int $userId)
-    {
-        $this->authorize('delete', $userId);
-
-        $userPostParticipation = UserPostParticipation::where(['post_id' => $postId, 'participant_id' => $userId])->firstOrFail();
-
-        $userPostParticipation->delete();
-    }
-
-
-    /**
-     * Update the specified resource in storage.
-     */
-    public function endChallenge(int $postId)
-    {
-        $user = $this->userService->getUser();
-
-        $userPostParticipation = UserPostParticipation::where(['participant_id' => $user->id, 'post_id' => $postId])->firstOrFail();
-        $userPostParticipation->is_completed = true;
-
-        $post = Post::where('id', $postId)->firstOrFail();
-        $userPointCategory = UserPointCategory::where(['user_id' => $user->id, 'category_id' => $post->category_id])->firstOrFail();
-
-        $this->userPointService->updateUserCurrentPointCategory($post, $userPointCategory);
-
-        $userModel = User::where('id', $user->id)->firstOrFail();
-        $this->userPointService->setNewBadge($userModel);
-
-        $userPostParticipation->update();
-
-        return response()->json($userPostParticipation);
-    }
-
-    /**
-     * Get all posts by user id
-     */
-    public function getPostsByUser(int $userId)
-    {
-        $user = User::where('id', $userId)->firstOrFail();
-        $userAuthenticated = auth()->user();
-
-        if (!$userAuthenticated || !$user) {
-            return response()->json(['error' => 'User not found.'], 404);
-        }
-        $this->authorize('view', $user);
-
-        $userPostParticipations = UserPostParticipation::where('participant_id', $user->id)->get();
-        $userPostParticipations->load('posts');
-        return response()->json($userPostParticipations);
-    }
-
-    /**
-     * Get posts by user id with is_completed true
-     */
-    public function getPostsByUserCompleted(int $userId)
-    {
-        $user = User::where('id', $userId)->firstOrFail();
-        $this->authorize('view', $user);
-
-        $userPostParticipations = UserPostParticipation::where(['participant_id' => $user->id, 'is_completed' => true])->get();
-        $userPostParticipations->load('posts')->where('type', "challenge");
-
-        $userChallenges = [];
-        foreach ($userPostParticipations as $userPostParticipation) {
-            if ($userPostParticipation->posts->type == 'challenge') {
-                $post = $userPostParticipation->posts;
-                foreach ($post->userPostParticipation as $userPostParticipation) {
-                    $userPostParticipation->users;
-                }
-                $post = $this->postService->loadPostData($post);
-                $userChallenges[] = $post;
-            }
-        }
-
-        return response()->json($userChallenges);
-    }
-
-    /**
-     * Get posts by user id with is_completed false / abandoned
-     */
-    public function getPostsByUserAbandoned(int $userId)
-    {
-        $user = User::where('id', $userId)->firstOrFail();
-        $this->authorize('view', $user);
-
-        $userPostParticipations = UserPostParticipation::where(['participant_id' => $user->id, 'is_completed' => false])->get();
-        $userPostParticipations->load('posts')->where('type', "challenge");
-
-        $userPostParticipationsAbandoned = [];
-        foreach ($userPostParticipations as $userPostParticipation) {
-            $post = $userPostParticipation->posts;
-            $end_date = new DateTime(date("Y-m-d", strtotime($post->end_date)));
-            if ($userPostParticipation->posts->type == 'challenge') {
-                if ($end_date != null && $end_date < new DateTime()) {
-                    $post = $userPostParticipation->posts;
-                    foreach ($post->userPostParticipation as $userPostParticipation) {
-                        $userPostParticipation->users;
-                    }
-                    $post = $this->postService->loadPostData($post);
-                }
-            }
-        }
-        return response()->json($userPostParticipationsAbandoned);
-    }
-
-    /**
-     * Get posts by user id with is_completed false / in progress
-     */
-    public function getPostsByUserInProgress(int $userId)
-    {
-        $user = User::where('id', $userId)->firstOrFail();
-        $this->authorize('view', $user);
-
-        $userPostParticipations = UserPostParticipation::where(['participant_id' => $user->id, 'is_completed' => false])->get();
-        $userPostParticipations->load('posts')->where('type', "challenge");
-
-        $userPostParticipationsInProgress = [];
-        foreach ($userPostParticipations as $userPostParticipation) {
-            $post = $userPostParticipation->posts;
-            if ($userPostParticipation->posts->type == 'challenge') {
-                $post = $userPostParticipation->posts;
-                foreach ($post->userPostParticipation as $userPostParticipation) {
-                    $userPostParticipation->users;
-                }
-                $post = $this->postService->loadPostData($post);
-                $userPostParticipationsInProgress[] = $post;
-            }
-        }
-
-        return response()->json($userPostParticipationsInProgress);
-    }
-
-
-    /**
-     * Get posts by user id with is_completed next
-     */
-    public function getPostsByUserNext(int $userId)
-    {
-        $user = User::where('id', $userId)->firstOrFail();
-        $this->authorize('view', $user);
-
-        $userPostParticipations = UserPostParticipation::where(['participant_id' => $user->id, 'is_completed' => false])->get();
-        $userPostParticipations->load('posts')->where('type', "challenge");
-
-        $userPostParticipationsNext = [];
-        foreach ($userPostParticipations as $userPostParticipation) {
-            $post = $userPostParticipation->posts;
-            $start_date = new DateTime(date("Y-m-d", strtotime($post->start_date)));
-            if ($userPostParticipation->posts->type == 'challenge') {
-                if ($start_date != null && $start_date > new DateTime(date("Y-m-d"))) {
-                    $post = $userPostParticipation->posts;
-                    foreach ($post->userPostParticipation as $userPostParticipation) {
-                        $userPostParticipation->users;
-                    }
-                    $post = $this->postService->loadPostData($post);
-                    $userPostParticipationsNext[] = $post;
-                }
-            }
-        }
-        
-        return response()->json($userPostParticipationsNext);
-    }
-
-    /**
-     * Get posts by user id with => action 
-     */
-    public function getUserActions(int $userId)
-    {
-        $user = User::where('id', $userId)->firstOrFail();
-        $this->authorize('view', $user);
-
-        $userPostParticipations = UserPostParticipation::where(['participant_id' => $user->id, 'is_completed' => true])->get();
-        $userActions = [];
-
-        foreach ($userPostParticipations as $userPostParticipation) {
-            if ($userPostParticipation->posts->type == 'action') {
-                $post = $userPostParticipation->posts;
-                foreach ($post->userPostParticipation as $userPostParticipation) {
-                    $userPostParticipation->users;
-                }
-                $post = $this->postService->loadPostData($post);
-
-                $userActions[] = $post;
-            }
-        }
-
-        return response()->json($userActions);
+        return new ParticipationResource($this->participations->endChallenge($this->actorId($request), $postId));
     }
 }

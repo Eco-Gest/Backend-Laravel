@@ -1,0 +1,615 @@
+name: 'Abonnements et blocage'
+description: ''
+endpoints:
+  -
+    custom: []
+    httpMethods:
+      - POST
+    uri: 'api/users/{userId}/subscribe'
+    metadata:
+      custom: []
+      groupName: 'Abonnements et blocage'
+      groupDescription: ''
+      subgroup: ''
+      subgroupDescription: ''
+      title: Suivre
+      description: "Compte public : l'abonnement est immédiat (`approved`). Compte privé : une demande est créée (`pending`), à accepter par l'utilisateur. Il est notifié dans les deux cas."
+      authenticated: true
+      deprecated: false
+    headers:
+      Authorization: 'Bearer {ACCESS_TOKEN}'
+      Content-Type: application/json
+      Accept: application/json
+      X-API-KEY: '{API_KEY}'
+    urlParameters:
+      userId:
+        custom: []
+        name: userId
+        description: "Identifiant de l'autre utilisateur."
+        required: true
+        example: 27
+        type: integer
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+    cleanUrlParameters:
+      userId: 27
+    queryParameters: []
+    cleanQueryParameters: []
+    bodyParameters: []
+    cleanBodyParameters: []
+    fileParameters: []
+    responses:
+      -
+        custom: []
+        status: 200
+        content: |
+          {
+            "id": 63,
+            "follower_id": 27,
+            "following_id": 12,
+            "status": "approved",
+            "created_at": "2026-11-02T09:15:00.000000Z",
+            "updated_at": "2026-11-02T09:15:00.000000Z"
+          }
+        headers: []
+        description: 'Compte public'
+      -
+        custom: []
+        status: 200
+        content: |
+          {
+            "id": 63,
+            "follower_id": 12,
+            "following_id": 27,
+            "status": "pending",
+            "created_at": "2026-11-02T09:15:00.000000Z",
+            "updated_at": "2026-11-02T09:15:00.000000Z"
+          }
+        headers: []
+        description: 'Compte privé'
+      -
+        custom: []
+        status: 400
+        content: '{"error": "User subcription is already approved or is pending."}'
+        headers: []
+        description: 'Demande déjà faite'
+      -
+        custom: []
+        status: 400
+        content: '{"error": "Impossible to subscribe to yourself"}'
+        headers: []
+        description: Soi-même
+      -
+        custom: []
+        status: 400
+        content: '{"error": "Unblock the user before subscribing."}'
+        headers: []
+        description: 'Utilisateur bloqué par moi'
+      -
+        custom: []
+        status: 401
+        content: '{"message": "Unauthenticated."}'
+        headers: []
+        description: 'Jeton absent ou invalide'
+      -
+        custom: []
+        status: 403
+        content: '{"message": "Access denied"}'
+        headers: []
+        description: 'Clé X-API-KEY absente ou invalide'
+    responseFields: []
+    auth:
+      - headers
+      - Authorization
+      - 'Bearer aeEfP6bZ46DkvV31d5hac8g'
+    controller: null
+    method: null
+    route: null
+  -
+    custom: []
+    httpMethods:
+      - DELETE
+    uri: 'api/users/{userId}/unsubscribe'
+    metadata:
+      custom: []
+      groupName: 'Abonnements et blocage'
+      groupDescription: ''
+      subgroup: ''
+      subgroupDescription: ''
+      title: 'Se désabonner'
+      description: ''
+      authenticated: true
+      deprecated: false
+    headers:
+      Authorization: 'Bearer {ACCESS_TOKEN}'
+      Content-Type: application/json
+      Accept: application/json
+      X-API-KEY: '{API_KEY}'
+    urlParameters:
+      userId:
+        custom: []
+        name: userId
+        description: "Identifiant de l'autre utilisateur."
+        required: true
+        example: 27
+        type: integer
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+    cleanUrlParameters:
+      userId: 27
+    queryParameters: []
+    cleanQueryParameters: []
+    bodyParameters: []
+    cleanBodyParameters: []
+    fileParameters: []
+    responses:
+      -
+        custom: []
+        status: 200
+        content: '"User unfollowed"'
+        headers: []
+        description: ''
+      -
+        custom: []
+        status: 401
+        content: '{"message": "Unauthenticated."}'
+        headers: []
+        description: 'Jeton absent ou invalide'
+      -
+        custom: []
+        status: 403
+        content: '{"message": "Access denied"}'
+        headers: []
+        description: 'Clé X-API-KEY absente ou invalide'
+      -
+        custom: []
+        status: 404
+        content: '{"error": "Subscription not found."}'
+        headers: []
+        description: 'Pas abonné'
+    responseFields: []
+    auth:
+      - headers
+      - Authorization
+      - 'Bearer aeEfP6bZ46DkvV31d5hac8g'
+    controller: null
+    method: null
+    route: null
+  -
+    custom: []
+    httpMethods:
+      - POST
+    uri: 'api/users/{userId}/accept-subscription-request'
+    metadata:
+      custom: []
+      groupName: 'Abonnements et blocage'
+      groupDescription: ''
+      subgroup: ''
+      subgroupDescription: ''
+      title: 'Accepter une demande'
+      description: 'La demande de `userId` passe à `approved`.'
+      authenticated: true
+      deprecated: false
+    headers:
+      Authorization: 'Bearer {ACCESS_TOKEN}'
+      Content-Type: application/json
+      Accept: application/json
+      X-API-KEY: '{API_KEY}'
+    urlParameters:
+      userId:
+        custom: []
+        name: userId
+        description: 'Utilisateur qui a fait la demande.'
+        required: true
+        example: 27
+        type: integer
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+    cleanUrlParameters:
+      userId: 27
+    queryParameters: []
+    cleanQueryParameters: []
+    bodyParameters: []
+    cleanBodyParameters: []
+    fileParameters: []
+    responses:
+      -
+        custom: []
+        status: 200
+        content: |
+          {
+            "id": 63,
+            "follower_id": 27,
+            "following_id": 12,
+            "status": "approved",
+            "created_at": "2026-11-02T09:15:00.000000Z",
+            "updated_at": "2026-11-02T09:15:00.000000Z"
+          }
+        headers: []
+        description: ''
+      -
+        custom: []
+        status: 401
+        content: '{"message": "Unauthenticated."}'
+        headers: []
+        description: 'Jeton absent ou invalide'
+      -
+        custom: []
+        status: 403
+        content: '{"message": "Access denied"}'
+        headers: []
+        description: 'Clé X-API-KEY absente ou invalide'
+      -
+        custom: []
+        status: 404
+        content: '{"message": "Not Found"}'
+        headers: []
+        description: 'Demande introuvable'
+    responseFields: []
+    auth:
+      - headers
+      - Authorization
+      - 'Bearer aeEfP6bZ46DkvV31d5hac8g'
+    controller: null
+    method: null
+    route: null
+  -
+    custom: []
+    httpMethods:
+      - DELETE
+    uri: 'api/users/{userId}/decline-subscription-request'
+    metadata:
+      custom: []
+      groupName: 'Abonnements et blocage'
+      groupDescription: ''
+      subgroup: ''
+      subgroupDescription: ''
+      title: 'Refuser une demande'
+      description: ''
+      authenticated: true
+      deprecated: false
+    headers:
+      Authorization: 'Bearer {ACCESS_TOKEN}'
+      Content-Type: application/json
+      Accept: application/json
+      X-API-KEY: '{API_KEY}'
+    urlParameters:
+      userId:
+        custom: []
+        name: userId
+        description: 'Utilisateur qui a fait la demande.'
+        required: true
+        example: 27
+        type: integer
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+    cleanUrlParameters:
+      userId: 27
+    queryParameters: []
+    cleanQueryParameters: []
+    bodyParameters: []
+    cleanBodyParameters: []
+    fileParameters: []
+    responses:
+      -
+        custom: []
+        status: 200
+        content: '"Subscription request declined"'
+        headers: []
+        description: ''
+      -
+        custom: []
+        status: 401
+        content: '{"message": "Unauthenticated."}'
+        headers: []
+        description: 'Jeton absent ou invalide'
+      -
+        custom: []
+        status: 403
+        content: '{"message": "Access denied"}'
+        headers: []
+        description: 'Clé X-API-KEY absente ou invalide'
+      -
+        custom: []
+        status: 404
+        content: '{"error": "Subscription request not found."}'
+        headers: []
+        description: 'Demande introuvable'
+    responseFields: []
+    auth:
+      - headers
+      - Authorization
+      - 'Bearer aeEfP6bZ46DkvV31d5hac8g'
+    controller: null
+    method: null
+    route: null
+  -
+    custom: []
+    httpMethods:
+      - DELETE
+    uri: 'api/users/{userId}/cancel-subscription-request'
+    metadata:
+      custom: []
+      groupName: 'Abonnements et blocage'
+      groupDescription: ''
+      subgroup: ''
+      subgroupDescription: ''
+      title: 'Annuler ma demande'
+      description: ''
+      authenticated: true
+      deprecated: false
+    headers:
+      Authorization: 'Bearer {ACCESS_TOKEN}'
+      Content-Type: application/json
+      Accept: application/json
+      X-API-KEY: '{API_KEY}'
+    urlParameters:
+      userId:
+        custom: []
+        name: userId
+        description: "Identifiant de l'autre utilisateur."
+        required: true
+        example: 27
+        type: integer
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+    cleanUrlParameters:
+      userId: 27
+    queryParameters: []
+    cleanQueryParameters: []
+    bodyParameters: []
+    cleanBodyParameters: []
+    fileParameters: []
+    responses:
+      -
+        custom: []
+        status: 200
+        content: '"Subscription request canceled"'
+        headers: []
+        description: ''
+      -
+        custom: []
+        status: 401
+        content: '{"message": "Unauthenticated."}'
+        headers: []
+        description: 'Jeton absent ou invalide'
+      -
+        custom: []
+        status: 403
+        content: '{"message": "Access denied"}'
+        headers: []
+        description: 'Clé X-API-KEY absente ou invalide'
+      -
+        custom: []
+        status: 404
+        content: '{"message": "Not Found"}'
+        headers: []
+        description: 'Demande introuvable'
+    responseFields: []
+    auth:
+      - headers
+      - Authorization
+      - 'Bearer aeEfP6bZ46DkvV31d5hac8g'
+    controller: null
+    method: null
+    route: null
+  -
+    custom: []
+    httpMethods:
+      - POST
+    uri: 'api/users/{userId}/block'
+    metadata:
+      custom: []
+      groupName: 'Abonnements et blocage'
+      groupDescription: ''
+      subgroup: ''
+      subgroupDescription: ''
+      title: 'Bloquer un utilisateur'
+      description: "Les deux utilisateurs ne voient plus le contenu l'un de l'autre ; l'abonnement de l'utilisateur bloqué est supprimé."
+      authenticated: true
+      deprecated: false
+    headers:
+      Authorization: 'Bearer {ACCESS_TOKEN}'
+      Content-Type: application/json
+      Accept: application/json
+      X-API-KEY: '{API_KEY}'
+    urlParameters:
+      userId:
+        custom: []
+        name: userId
+        description: "Identifiant de l'autre utilisateur."
+        required: true
+        example: 27
+        type: integer
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+    cleanUrlParameters:
+      userId: 27
+    queryParameters: []
+    cleanQueryParameters: []
+    bodyParameters: []
+    cleanBodyParameters: []
+    fileParameters: []
+    responses:
+      -
+        custom: []
+        status: 200
+        content: '"User blocked successfully"'
+        headers: []
+        description: ''
+      -
+        custom: []
+        status: 401
+        content: '{"message": "Unauthenticated."}'
+        headers: []
+        description: 'Jeton absent ou invalide'
+      -
+        custom: []
+        status: 403
+        content: '{"message": "Access denied"}'
+        headers: []
+        description: 'Clé X-API-KEY absente ou invalide'
+    responseFields: []
+    auth:
+      - headers
+      - Authorization
+      - 'Bearer aeEfP6bZ46DkvV31d5hac8g'
+    controller: null
+    method: null
+    route: null
+  -
+    custom: []
+    httpMethods:
+      - DELETE
+    uri: 'api/users/{userId}/unblock'
+    metadata:
+      custom: []
+      groupName: 'Abonnements et blocage'
+      groupDescription: ''
+      subgroup: ''
+      subgroupDescription: ''
+      title: 'Débloquer un utilisateur'
+      description: ''
+      authenticated: true
+      deprecated: false
+    headers:
+      Authorization: 'Bearer {ACCESS_TOKEN}'
+      Content-Type: application/json
+      Accept: application/json
+      X-API-KEY: '{API_KEY}'
+    urlParameters:
+      userId:
+        custom: []
+        name: userId
+        description: "Identifiant de l'autre utilisateur."
+        required: true
+        example: 27
+        type: integer
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+    cleanUrlParameters:
+      userId: 27
+    queryParameters: []
+    cleanQueryParameters: []
+    bodyParameters: []
+    cleanBodyParameters: []
+    fileParameters: []
+    responses:
+      -
+        custom: []
+        status: 200
+        content: '"User unblocked successfully"'
+        headers: []
+        description: ''
+      -
+        custom: []
+        status: 401
+        content: '{"message": "Unauthenticated."}'
+        headers: []
+        description: 'Jeton absent ou invalide'
+      -
+        custom: []
+        status: 403
+        content: '{"message": "Access denied"}'
+        headers: []
+        description: 'Clé X-API-KEY absente ou invalide'
+      -
+        custom: []
+        status: 404
+        content: '{"message": "Not Found"}'
+        headers: []
+        description: 'Blocage introuvable'
+    responseFields: []
+    auth:
+      - headers
+      - Authorization
+      - 'Bearer aeEfP6bZ46DkvV31d5hac8g'
+    controller: null
+    method: null
+    route: null
+  -
+    custom: []
+    httpMethods:
+      - DELETE
+    uri: 'api/remove-follower/{userId}'
+    metadata:
+      custom: []
+      groupName: 'Abonnements et blocage'
+      groupDescription: ''
+      subgroup: ''
+      subgroupDescription: ''
+      title: 'Retirer un abonné'
+      description: ''
+      authenticated: true
+      deprecated: false
+    headers:
+      Authorization: 'Bearer {ACCESS_TOKEN}'
+      Content-Type: application/json
+      Accept: application/json
+      X-API-KEY: '{API_KEY}'
+    urlParameters:
+      userId:
+        custom: []
+        name: userId
+        description: 'Abonné à retirer.'
+        required: true
+        example: 27
+        type: integer
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+    cleanUrlParameters:
+      userId: 27
+    queryParameters: []
+    cleanQueryParameters: []
+    bodyParameters: []
+    cleanBodyParameters: []
+    fileParameters: []
+    responses:
+      -
+        custom: []
+        status: 200
+        content: '"Followed removed"'
+        headers: []
+        description: ''
+      -
+        custom: []
+        status: 401
+        content: '{"message": "Unauthenticated."}'
+        headers: []
+        description: 'Jeton absent ou invalide'
+      -
+        custom: []
+        status: 403
+        content: '{"message": "Access denied"}'
+        headers: []
+        description: 'Clé X-API-KEY absente ou invalide'
+      -
+        custom: []
+        status: 404
+        content: '{"message": "Not Found"}'
+        headers: []
+        description: 'Abonnement introuvable'
+    responseFields: []
+    auth:
+      - headers
+      - Authorization
+      - 'Bearer aeEfP6bZ46DkvV31d5hac8g'
+    controller: null
+    method: null
+    route: null

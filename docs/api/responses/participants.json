@@ -1,0 +1,44 @@
+[
+  {
+    "id": 310,
+    "participant_id": 12,
+    "post_id": 105,
+    "is_completed": false,
+    "created_at": "2026-11-02T09:15:00.000000Z",
+    "updated_at": "2026-11-02T09:15:00.000000Z",
+    "users": {
+      "id": 12,
+      "username": "camille_verte",
+      "email": "camille_verte@example.com",
+      "image": "public/users/camille_verte.jpg",
+      "birthdate": "1995-04-18",
+      "biography": "Zéro déchet depuis 2020.",
+      "position": "Lyon",
+      "is_private": false,
+      "badge_id": 2,
+      "created_at": "2026-11-02T09:15:00.000000Z",
+      "updated_at": "2026-11-02T09:15:00.000000Z"
+    }
+  },
+  {
+    "id": 311,
+    "participant_id": 27,
+    "post_id": 105,
+    "is_completed": false,
+    "created_at": "2026-11-02T09:15:00.000000Z",
+    "updated_at": "2026-11-02T09:15:00.000000Z",
+    "users": {
+      "id": 27,
+      "username": "leo_velo",
+      "email": "leo_velo@example.com",
+      "image": "public/users/leo_velo.jpg",
+      "birthdate": "1995-04-18",
+      "biography": "Zéro déchet depuis 2020.",
+      "position": "Lyon",
+      "is_private": false,
+      "badge_id": 2,
+      "created_at": "2026-11-02T09:15:00.000000Z",
+      "updated_at": "2026-11-02T09:15:00.000000Z"
+    }
+  }
+]

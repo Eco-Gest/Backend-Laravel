@@ -1,12 +1,13 @@
 <?php
 
-namespace Database\Seeders;
-use App\Models\TagPost;
+declare(strict_types=1);
 
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+namespace Database\Seeders;
+
+use App\Models\TagPost;
 use Illuminate\Database\Seeder;
 
-class TagPostSeeder extends Seeder
+final class TagPostSeeder extends Seeder
 {
     /**
      * Run the database seeds.

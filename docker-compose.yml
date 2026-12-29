@@ -1,5 +1,3 @@
-version: "3.8"
-
 networks:
   app-network:
     driver: bridge
@@ -14,6 +12,12 @@ services:
     restart: unless-stopped
     tty: true
     working_dir: /var/www
+    # Le code monté appartient à l'utilisateur de l'hôte : PHP-FPM (www-data) doit pouvoir écrire
+    # dans ces dossiers. Droits remis à chaque démarrage du conteneur.
+    command: >-
+      sh -c "chgrp -R www-data storage bootstrap/cache
+      && chmod -R ug+rwX storage bootstrap/cache
+      && exec php-fpm"
     volumes: 
       - ./:/var/www
     networks: 
@@ -36,6 +40,8 @@ services:
       - POSTGRES_USER=${DB_USERNAME}
       - POSTGRES_PASSWORD=${DB_PASSWORD}
       - POSTGRES_DB=${DB_DATABASE}
+      # Base dédiée aux tests (créée par docker/pgsql/script/initdb.sh)
+      - POSTGRES_MULTIPLE_DATABASES=ecogest_test
     networks:
       - app-network
 
@@ -61,10 +67,3 @@ services:
       - '${FORWARD_ADMINER}:8080'
     networks: 
       - app-network
-  
-  redis:
-    image: redis:alpine
-    volumes:
-      - ./docker/redis:/data
-    ports:
-      - "6379:6379"

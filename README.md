@@ -1,69 +1,73 @@
-# Ecogest backend API : 
+# EcoGest — API
 
+API REST d'EcoGest, réseau social des gestes écologiques : publications (actions et défis), participations,
+points, trophées et badges, abonnements, notifications. Laravel 13, PHP 8.5, PostgreSQL, architecture n-tiers.
 
-## Créer le fichier .env
+## Documentation
 
-`cp .env.example .env`
+- [Spécifications fonctionnelles (SFD)](docs/functionnal-spec/spec.md)
+- [Contrat d'API (OpenAPI)](docs/api/README.md)
+- [Architecture technique](docs/technical-spec/architecture.md)
+- [Conventions PHP / Laravel](docs/claude-tasks/conventions-php.md)
+- [Quality gate (contrôles avant push)](docs/claude-tasks/quality-gate.md)
+- [Git : origine du dépôt, branches, conventions, secrets](docs/git/git.md)
+- [Pipeline CI/CD et secrets GitHub](docs/pipeline/pipeline.md)
+- [Préparation du VPS de production](docs/pipeline/deploy.md)
+- [Journal des versions](CHANGELOG.md) — version courante dans [`VERSION`](VERSION)
 
-## Ajouter un mdp dans le .env
+## Démarrer en local
 
-## Lancer docker
+Tout passe par Docker (`docker compose`) : PHP 8.5 dans le conteneur `app`, PostgreSQL dans `db`.
 
-`docker-compose up -d`
-ou
-`docker compose up -d`
+```bash
+cp .env.example .env
+```
 
-## Entrer dans le container docker
+Renseigner dans `.env` le mot de passe de la base (`DB_PASSWORD`) et la clé applicative `API_KEY` :
 
-`docker exec -it app /bin/sh`
+```bash
+php -r 'echo bin2hex(random_bytes(32)), PHP_EOL;'
+```
 
-* le container s'appelle 'app', car définit ainsi dans le docker-compose.yml
+```bash
+docker compose up -d
+```
 
-## Installer les dépendances Laravel du composer.json dans le container 
+```bash
+docker compose exec app composer install
+```
 
-`composer install`
+```bash
+docker compose exec app php artisan key:generate
+```
 
-## Générer la clé à l'intérieur du container
+```bash
+docker compose exec app php artisan migrate:fresh --seed
+```
 
-`php artisan key:generate`
+```bash
+docker compose exec app php artisan storage:link
+```
 
-## Donner les droits à tous les fichiers du container 
+```bash
+git config core.hooksPath .githooks
+```
 
-`chmod -Rf 777 .`
+| Service | URL |
+| --- | --- |
+| API | http://localhost:8080/api |
+| Documentation de l'API (sans clé si `APP_ENV=local`) | http://localhost:8080/api-doc |
+| Adminer | http://localhost:9081 |
 
-# API_KEY
+Chaque appel à `/api` doit porter le header `X-API-KEY` ; les routes authentifiées attendent aussi
+`Authorization: Bearer <access_token>` (jeton renvoyé par `POST /api/login`).
 
-- Entrer dans le container app
-- Jouer la commande ci dessous pour entrer en ligne de commande avec tinker
-- `php artisan tinker`
-- Générer une clé avec la commande ci dessous
-- `\Str::random(64)`
-- Copier la clé générée dans le .env pour la variable API_KEY
-- A chaque appel de l'API, il faudra ajouter cette clé dans les headers pour la varialbe X-API-KEY 
+## Commandes
 
-## Jouer les migrations avec seeding  à l'intérieur du container
+| Commande (dans le conteneur `app`) | Rôle |
+| --- | --- |
+| `composer test` | Tests unitaires et de fonctionnalité (base `ecogest_test`) |
+| `composer api-doc` | Régénère le contrat OpenAPI depuis les annotations des contrôleurs |
+| `composer quality` | Quality gate sur tout le code (lancée par le hook pre-push et la CI) |
 
-`php artisan migrate:fresh --seed`
-
-## Créer un lien pour stocker les images
-
-`php artisan storage:link`
-
-## Adminer est disponible ici :
-* http://localhost:9081
-
-
-## L'api laravel est disponible ici : 
-* http://localhost:8080
-
- ## Jouer les tests 
-
- `composer test`
-
-# Outil de test pour les mails 
-url : https://mailtrap.io/home
-
-# Documentation de l'API
-
-url : http://localhost:8080:api-doc
-Fonctionne avec l'API Key dans les headers
+Les e-mails de développement peuvent être consultés avec [Mailtrap](https://mailtrap.io) (variables `MAIL_*`).

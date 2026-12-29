@@ -1,0 +1,60 @@
+# Analyse statique (Larastan) — voir docs/claude-tasks/quality-gate.md
+# Lancé sur tout le code (`paths`) par `composer quality`.
+includes:
+    - vendor/larastan/larastan/extension.neon
+    - vendor/spaze/phpstan-disallowed-calls/extension.neon
+    - vendor/spaze/phpstan-disallowed-calls/disallowed-dangerous-calls.neon
+    - vendor/spaze/phpstan-disallowed-calls/disallowed-execution-calls.neon
+    - vendor/spaze/phpstan-disallowed-calls/disallowed-insecure-calls.neon
+    - vendor/spaze/phpstan-disallowed-calls/disallowed-loose-calls.neon
+
+parameters:
+    level: 8
+    paths:
+        - app
+        - database
+        - routes
+    filesRootDir: %rootDir%/../../..
+    treatPhpDocTypesAsCertain: false
+    # Corrections de docblocks erronés de dépendances (voir chaque fichier)
+    stubFiles:
+        - stubs/pusher-push-notifications.stub
+    reportUnmatchedIgnoredErrors: true
+
+    disallowedFunctionCalls:
+        -
+            function:
+                - 'dd()'
+                - 'dump()'
+                - 'var_dump()'
+                - 'print_r()'
+                - 'var_export()'
+                - 'ray()'
+            message: 'code de debug interdit dans le code versionné'
+        -
+            function: 'env()'
+            message: 'env() est réservé à config/ ; lire config() ou injecter la valeur'
+            allowIn:
+                - config/*
+        -
+            function:
+                - 'auth()'
+                - 'request()'
+                - 'app()'
+                - 'resolve()'
+                - 'now()'
+                - 'response()'
+            message: 'helper global interdit dans les couches métier (app/Services) et données (app/Repositories, app/Models) : injecter la dépendance'
+            allowExceptIn:
+                - app/Services/*
+                - app/Repositories/*
+                - app/Models/*
+
+    disallowedNamespaces:
+        -
+            namespace: 'Illuminate\Support\Facades\*'
+            message: 'façade interdite dans les couches métier (app/Services) et données (app/Repositories, app/Models) : injecter le contrat Illuminate\Contracts correspondant'
+            allowExceptIn:
+                - app/Services/*
+                - app/Repositories/*
+                - app/Models/*

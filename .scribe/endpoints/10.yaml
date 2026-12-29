@@ -1,0 +1,189 @@
+name: Notifications
+description: ''
+endpoints:
+  -
+    custom: []
+    httpMethods:
+      - GET
+    uri: api/me/notifications
+    metadata:
+      custom: []
+      groupName: Notifications
+      groupDescription: ''
+      subgroup: ''
+      subgroupDescription: ''
+      title: 'Mes notifications'
+      description: "Likes, commentaires et demandes d'abonnement reçus. `title` est le texte prêt à afficher ; `notification.read_at` vaut null si elle n'a pas été lue."
+      authenticated: true
+      deprecated: false
+    headers:
+      Authorization: 'Bearer {ACCESS_TOKEN}'
+      Content-Type: application/json
+      Accept: application/json
+      X-API-KEY: '{API_KEY}'
+    urlParameters: []
+    cleanUrlParameters: []
+    queryParameters: []
+    cleanQueryParameters: []
+    bodyParameters: []
+    cleanBodyParameters: []
+    fileParameters: []
+    responses:
+      -
+        custom: []
+        status: 200
+        content: |
+          [
+            {
+              "user": {
+                "id": 27,
+                "username": "leo_velo",
+                "email": "leo_velo@example.com",
+                "image": "public/users/leo_velo.jpg",
+                "birthdate": "1995-04-18",
+                "biography": "Zéro déchet depuis 2020.",
+                "position": "Lyon",
+                "is_private": false,
+                "badge_id": 2,
+                "created_at": "2026-11-02T09:15:00.000000Z",
+                "updated_at": "2026-11-02T09:15:00.000000Z"
+              },
+              "post": {
+                "id": 105,
+                "category_id": 1,
+                "author_id": 12,
+                "title": "Une semaine sans voiture",
+                "description": "Je vais au travail à vélo toute la semaine.",
+                "image": "public/posts/105.jpg",
+                "position": "Lyon",
+                "type": "challenge",
+                "level": "medium",
+                "start_date": "2026-11-03",
+                "end_date": "2026-11-09",
+                "created_at": "2026-11-02T09:15:00.000000Z",
+                "updated_at": "2026-11-02T09:15:00.000000Z"
+              },
+              "title": "leo_velo a liké votre publication !",
+              "notification": {
+                "id": "9b2f6a1e-3c4d-4e5f-8a7b-1c2d3e4f5a6b",
+                "type": "App\\Notifications\\PostLiked",
+                "notifiable_type": "App\\Models\\User",
+                "notifiable_id": 12,
+                "data": {
+                  "like_id": 540
+                },
+                "read_at": null,
+                "created_at": "2026-11-02T09:15:00.000000Z",
+                "updated_at": "2026-11-02T09:15:00.000000Z"
+              }
+            },
+            {
+              "comment": {
+                "id": 88,
+                "post_id": 105,
+                "author_id": 27,
+                "content": "Je te rejoins !",
+                "created_at": "2026-11-02T09:15:00.000000Z",
+                "updated_at": "2026-11-02T09:15:00.000000Z"
+              },
+              "user": {
+                "id": 27,
+                "username": "leo_velo",
+                "email": "leo_velo@example.com",
+                "image": "public/users/leo_velo.jpg",
+                "birthdate": "1995-04-18",
+                "biography": "Zéro déchet depuis 2020.",
+                "position": "Lyon",
+                "is_private": false,
+                "badge_id": 2,
+                "created_at": "2026-11-02T09:15:00.000000Z",
+                "updated_at": "2026-11-02T09:15:00.000000Z"
+              },
+              "post": {
+                "id": 105,
+                "category_id": 1,
+                "author_id": 12,
+                "title": "Une semaine sans voiture",
+                "description": "Je vais au travail à vélo toute la semaine.",
+                "image": "public/posts/105.jpg",
+                "position": "Lyon",
+                "type": "challenge",
+                "level": "medium",
+                "start_date": "2026-11-03",
+                "end_date": "2026-11-09",
+                "created_at": "2026-11-02T09:15:00.000000Z",
+                "updated_at": "2026-11-02T09:15:00.000000Z"
+              },
+              "title": "leo_velo a commenté votre publication !",
+              "notification": {
+                "id": "9b2f6a1e-3c4d-4e5f-8a7b-1c2d3e4f5a6b",
+                "type": "App\\Notifications\\PostCommented",
+                "notifiable_type": "App\\Models\\User",
+                "notifiable_id": 12,
+                "data": {
+                  "comment_id": 88
+                },
+                "read_at": null,
+                "created_at": "2026-11-02T09:15:00.000000Z",
+                "updated_at": "2026-11-02T09:15:00.000000Z"
+              }
+            },
+            {
+              "subscription": {
+                "id": 63,
+                "follower_id": 27,
+                "following_id": 12,
+                "status": "pending",
+                "created_at": "2026-11-02T09:15:00.000000Z",
+                "updated_at": "2026-11-02T09:15:00.000000Z"
+              },
+              "user": {
+                "id": 27,
+                "username": "leo_velo",
+                "email": "leo_velo@example.com",
+                "image": "public/users/leo_velo.jpg",
+                "birthdate": "1995-04-18",
+                "biography": "Zéro déchet depuis 2020.",
+                "position": "Lyon",
+                "is_private": false,
+                "badge_id": 2,
+                "created_at": "2026-11-02T09:15:00.000000Z",
+                "updated_at": "2026-11-02T09:15:00.000000Z"
+              },
+              "title": "leo_velo a demandé à vous suivre !",
+              "notification": {
+                "id": "9b2f6a1e-3c4d-4e5f-8a7b-1c2d3e4f5a6b",
+                "type": "App\\Notifications\\UserSubscribed",
+                "notifiable_type": "App\\Models\\User",
+                "notifiable_id": 12,
+                "data": {
+                  "subscription_id": 63
+                },
+                "read_at": null,
+                "created_at": "2026-11-02T09:15:00.000000Z",
+                "updated_at": "2026-11-02T09:15:00.000000Z"
+              }
+            }
+          ]
+        headers: []
+        description: ''
+      -
+        custom: []
+        status: 401
+        content: '{"message": "Unauthenticated."}'
+        headers: []
+        description: 'Jeton absent ou invalide'
+      -
+        custom: []
+        status: 403
+        content: '{"message": "Access denied"}'
+        headers: []
+        description: 'Clé X-API-KEY absente ou invalide'
+    responseFields: []
+    auth:
+      - headers
+      - Authorization
+      - 'Bearer aeEfP6bZ46DkvV31d5hac8g'
+    controller: null
+    method: null
+    route: null

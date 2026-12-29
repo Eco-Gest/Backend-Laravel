@@ -1,0 +1,397 @@
+name: Profil
+description: ''
+endpoints:
+  -
+    custom: []
+    httpMethods:
+      - GET
+    uri: api/me
+    metadata:
+      custom: []
+      groupName: Profil
+      groupDescription: ''
+      subgroup: ''
+      subgroupDescription: ''
+      title: 'Mon profil'
+      description: "Profil complet de l'utilisateur connecté : badge, trophées, participations, abonnés, abonnements et total de points."
+      authenticated: true
+      deprecated: false
+    headers:
+      Authorization: 'Bearer {ACCESS_TOKEN}'
+      Content-Type: application/json
+      Accept: application/json
+      X-API-KEY: '{API_KEY}'
+    urlParameters: []
+    cleanUrlParameters: []
+    queryParameters: []
+    cleanQueryParameters: []
+    bodyParameters: []
+    cleanBodyParameters: []
+    fileParameters: []
+    responses:
+      -
+        custom: []
+        status: 200
+        content: |
+          {
+            "id": 12,
+            "username": "camille_verte",
+            "email": "camille_verte@example.com",
+            "image": "public/users/camille_verte.jpg",
+            "birthdate": "1995-04-18",
+            "biography": "Zéro déchet depuis 2020.",
+            "position": "Lyon",
+            "is_private": false,
+            "badge_id": 2,
+            "created_at": "2026-11-02T09:15:00.000000Z",
+            "updated_at": "2026-11-02T09:15:00.000000Z",
+            "badge": {
+              "id": 2,
+              "title": "Bourgeon Actif",
+              "image": null,
+              "type": "badge",
+              "point": 250,
+              "created_at": "2026-11-02T09:15:00.000000Z",
+              "updated_at": "2026-11-02T09:15:00.000000Z"
+            },
+            "user_trophy": [
+              {
+                "id": 3,
+                "user_id": 12,
+                "category_id": 1,
+                "created_at": "2026-11-02T09:15:00.000000Z",
+                "updated_at": "2026-11-02T09:15:00.000000Z"
+              }
+            ],
+            "user_post_participation": [
+              {
+                "id": 310,
+                "participant_id": 12,
+                "post_id": 105,
+                "is_completed": false,
+                "created_at": "2026-11-02T09:15:00.000000Z",
+                "updated_at": "2026-11-02T09:15:00.000000Z"
+              }
+            ],
+            "follower": [
+              {
+                "id": 61,
+                "follower_id": 27,
+                "following_id": 12,
+                "status": "approved",
+                "created_at": "2026-11-02T09:15:00.000000Z",
+                "updated_at": "2026-11-02T09:15:00.000000Z",
+                "follower": {
+                  "id": 27,
+                  "username": "leo_velo",
+                  "email": "leo_velo@example.com",
+                  "image": "public/users/leo_velo.jpg",
+                  "birthdate": "1995-04-18",
+                  "biography": "Zéro déchet depuis 2020.",
+                  "position": "Lyon",
+                  "is_private": false,
+                  "badge_id": 2,
+                  "created_at": "2026-11-02T09:15:00.000000Z",
+                  "updated_at": "2026-11-02T09:15:00.000000Z"
+                }
+              }
+            ],
+            "following": [
+              {
+                "id": 62,
+                "follower_id": 12,
+                "following_id": 27,
+                "status": "approved",
+                "created_at": "2026-11-02T09:15:00.000000Z",
+                "updated_at": "2026-11-02T09:15:00.000000Z",
+                "following": {
+                  "id": 27,
+                  "username": "leo_velo",
+                  "email": "leo_velo@example.com",
+                  "image": "public/users/leo_velo.jpg",
+                  "birthdate": "1995-04-18",
+                  "biography": "Zéro déchet depuis 2020.",
+                  "position": "Lyon",
+                  "is_private": false,
+                  "badge_id": 2,
+                  "created_at": "2026-11-02T09:15:00.000000Z",
+                  "updated_at": "2026-11-02T09:15:00.000000Z"
+                }
+              }
+            ],
+            "total_point": 420
+          }
+        headers: []
+        description: ''
+      -
+        custom: []
+        status: 401
+        content: '{"message": "Unauthenticated."}'
+        headers: []
+        description: 'Jeton absent ou invalide'
+      -
+        custom: []
+        status: 403
+        content: '{"message": "Access denied"}'
+        headers: []
+        description: 'Clé X-API-KEY absente ou invalide'
+    responseFields:
+      total_point:
+        custom: []
+        name: total_point
+        description: 'Somme des points gagnés dans toutes les catégories.'
+        required: false
+        example: null
+        type: integer
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: false
+        deprecated: false
+      follower:
+        custom: []
+        name: follower
+        description: "Abonnements dont je suis la cible (mes abonnés), avec l'utilisateur `follower`."
+        required: false
+        example: null
+        type: 'object[]'
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: false
+        deprecated: false
+      following:
+        custom: []
+        name: following
+        description: "Mes abonnements, avec l'utilisateur `following`."
+        required: false
+        example: null
+        type: 'object[]'
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: false
+        deprecated: false
+    auth:
+      - headers
+      - Authorization
+      - 'Bearer aeEfP6bZ46DkvV31d5hac8g'
+    controller: null
+    method: null
+    route: null
+  -
+    custom: []
+    httpMethods:
+      - PATCH
+    uri: api/me
+    metadata:
+      custom: []
+      groupName: Profil
+      groupDescription: ''
+      subgroup: ''
+      subgroupDescription: ''
+      title: 'Modifier mon profil'
+      description: 'Tous les champs sont optionnels ; seuls les champs envoyés sont modifiés.'
+      authenticated: true
+      deprecated: false
+    headers:
+      Authorization: 'Bearer {ACCESS_TOKEN}'
+      Content-Type: application/json
+      Accept: application/json
+      X-API-KEY: '{API_KEY}'
+    urlParameters: []
+    cleanUrlParameters: []
+    queryParameters: []
+    cleanQueryParameters: []
+    bodyParameters:
+      email:
+        custom: []
+        name: email
+        description: E-mail.
+        required: false
+        example: camille@example.com
+        type: string
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: true
+        deprecated: false
+      username:
+        custom: []
+        name: username
+        description: 'Pseudo (255 caractères max).'
+        required: false
+        example: camille_verte
+        type: string
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: true
+        deprecated: false
+      badge_id:
+        custom: []
+        name: badge_id
+        description: 'Ignoré : le badge est calculé par le serveur (écart E-09).'
+        required: false
+        example: 2
+        type: integer
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: true
+        deprecated: false
+      birthdate:
+        custom: []
+        name: birthdate
+        description: 'Date de naissance (YYYY-MM-DD).'
+        required: false
+        example: '1995-04-18'
+        type: string
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: true
+        deprecated: false
+      biography:
+        custom: []
+        name: biography
+        description: Biographie.
+        required: false
+        example: 'Zéro déchet depuis 2020.'
+        type: string
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: true
+        deprecated: false
+      position:
+        custom: []
+        name: position
+        description: 'Localisation (255 caractères max).'
+        required: false
+        example: Lyon
+        type: string
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: true
+        deprecated: false
+      is_private:
+        custom: []
+        name: is_private
+        description: "`true` pour un compte privé : le contenu n'est visible que par les abonnés approuvés."
+        required: false
+        example: false
+        type: boolean
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: true
+        deprecated: false
+    cleanBodyParameters:
+      email: camille@example.com
+      username: camille_verte
+      badge_id: 2
+      birthdate: '1995-04-18'
+      biography: 'Zéro déchet depuis 2020.'
+      position: Lyon
+      is_private: false
+    fileParameters: []
+    responses:
+      -
+        custom: []
+        status: 200
+        content: |
+          {
+            "id": 12,
+            "username": "camille_verte",
+            "email": "camille_verte@example.com",
+            "image": "public/users/camille_verte.jpg",
+            "birthdate": "1995-04-18",
+            "biography": "Zéro déchet depuis 2020.",
+            "position": "Lyon",
+            "is_private": false,
+            "badge_id": 2,
+            "created_at": "2026-11-02T09:15:00.000000Z",
+            "updated_at": "2026-11-02T09:15:00.000000Z"
+          }
+        headers: []
+        description: ''
+      -
+        custom: []
+        status: 401
+        content: '{"message": "Unauthenticated."}'
+        headers: []
+        description: 'Jeton absent ou invalide'
+      -
+        custom: []
+        status: 403
+        content: '{"message": "Access denied"}'
+        headers: []
+        description: 'Clé X-API-KEY absente ou invalide'
+      -
+        custom: []
+        status: 422
+        content: |
+          {
+            "message": "The content field is required.",
+            "errors": {
+              "content": [
+                "The content field is required."
+              ]
+            }
+          }
+        headers: []
+        description: 'Données invalides'
+    responseFields: []
+    auth:
+      - headers
+      - Authorization
+      - 'Bearer aeEfP6bZ46DkvV31d5hac8g'
+    controller: null
+    method: null
+    route: null
+  -
+    custom: []
+    httpMethods:
+      - DELETE
+    uri: api/me
+    metadata:
+      custom: []
+      groupName: Profil
+      groupDescription: ''
+      subgroup: ''
+      subgroupDescription: ''
+      title: 'Supprimer mon compte'
+      description: 'Supprime le compte et ses actions. Les défis créés et les commentaires sont conservés sans auteur.'
+      authenticated: true
+      deprecated: false
+    headers:
+      Authorization: 'Bearer {ACCESS_TOKEN}'
+      Content-Type: application/json
+      Accept: application/json
+      X-API-KEY: '{API_KEY}'
+    urlParameters: []
+    cleanUrlParameters: []
+    queryParameters: []
+    cleanQueryParameters: []
+    bodyParameters: []
+    cleanBodyParameters: []
+    fileParameters: []
+    responses:
+      -
+        custom: []
+        status: 200
+        content: '{}'
+        headers: []
+        description: 'Succès (corps vide)'
+      -
+        custom: []
+        status: 401
+        content: '{"message": "Unauthenticated."}'
+        headers: []
+        description: 'Jeton absent ou invalide'
+      -
+        custom: []
+        status: 403
+        content: '{"message": "Access denied"}'
+        headers: []
+        description: 'Clé X-API-KEY absente ou invalide'
+    responseFields: []
+    auth:
+      - headers
+      - Authorization
+      - 'Bearer aeEfP6bZ46DkvV31d5hac8g'
+    controller: null
+    method: null
+    route: null

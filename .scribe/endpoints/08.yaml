@@ -1,0 +1,227 @@
+name: Recherche
+description: ''
+endpoints:
+  -
+    custom: []
+    httpMethods:
+      - GET
+    uri: 'api/search/{q}'
+    metadata:
+      custom: []
+      groupName: Recherche
+      groupDescription: ''
+      subgroup: ''
+      subgroupDescription: ''
+      title: Rechercher
+      description: "Utilisateurs dont le pseudo ou l'e-mail contient `q` (10 max) et publications dont le titre, la description ou un tag contient `q`. Recherche insensible à la casse. Les publications non visibles sont exclues."
+      authenticated: true
+      deprecated: false
+    headers:
+      Authorization: 'Bearer {ACCESS_TOKEN}'
+      Content-Type: application/json
+      Accept: application/json
+      X-API-KEY: '{API_KEY}'
+    urlParameters:
+      q:
+        custom: []
+        name: q
+        description: 'Texte recherché.'
+        required: true
+        example: velo
+        type: string
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+    cleanUrlParameters:
+      q: velo
+    queryParameters: []
+    cleanQueryParameters: []
+    bodyParameters: []
+    cleanBodyParameters: []
+    fileParameters: []
+    responses:
+      -
+        custom: []
+        status: 200
+        content: |
+          {
+            "users": [
+              {
+                "id": 27,
+                "username": "leo_velo",
+                "email": "leo_velo@example.com",
+                "image": "public/users/leo_velo.jpg",
+                "birthdate": "1995-04-18",
+                "biography": "Zéro déchet depuis 2020.",
+                "position": "Lyon",
+                "is_private": false,
+                "badge_id": 2,
+                "created_at": "2026-11-02T09:15:00.000000Z",
+                "updated_at": "2026-11-02T09:15:00.000000Z",
+                "badge": {
+                  "id": 2,
+                  "title": "Bourgeon Actif",
+                  "image": null,
+                  "type": "badge",
+                  "point": 250,
+                  "created_at": "2026-11-02T09:15:00.000000Z",
+                  "updated_at": "2026-11-02T09:15:00.000000Z"
+                }
+              }
+            ],
+            "posts": [
+              {
+                "id": 105,
+                "category_id": 1,
+                "author_id": 12,
+                "title": "Une semaine sans voiture",
+                "description": "Je vais au travail à vélo toute la semaine.",
+                "image": "public/posts/105.jpg",
+                "position": "Lyon",
+                "type": "challenge",
+                "level": "medium",
+                "start_date": "2026-11-03",
+                "end_date": "2026-11-09",
+                "created_at": "2026-11-02T09:15:00.000000Z",
+                "updated_at": "2026-11-02T09:15:00.000000Z",
+                "user_post_participation": [
+                  {
+                    "id": 310,
+                    "participant_id": 12,
+                    "post_id": 105,
+                    "is_completed": false,
+                    "created_at": "2026-11-02T09:15:00.000000Z",
+                    "updated_at": "2026-11-02T09:15:00.000000Z",
+                    "users": {
+                      "id": 12,
+                      "username": "camille_verte",
+                      "email": "camille_verte@example.com",
+                      "image": "public/users/camille_verte.jpg",
+                      "birthdate": "1995-04-18",
+                      "biography": "Zéro déchet depuis 2020.",
+                      "position": "Lyon",
+                      "is_private": false,
+                      "badge_id": 2,
+                      "created_at": "2026-11-02T09:15:00.000000Z",
+                      "updated_at": "2026-11-02T09:15:00.000000Z"
+                    }
+                  },
+                  {
+                    "id": 311,
+                    "participant_id": 27,
+                    "post_id": 105,
+                    "is_completed": false,
+                    "created_at": "2026-11-02T09:15:00.000000Z",
+                    "updated_at": "2026-11-02T09:15:00.000000Z",
+                    "users": {
+                      "id": 27,
+                      "username": "leo_velo",
+                      "email": "leo_velo@example.com",
+                      "image": "public/users/leo_velo.jpg",
+                      "birthdate": "1995-04-18",
+                      "biography": "Zéro déchet depuis 2020.",
+                      "position": "Lyon",
+                      "is_private": false,
+                      "badge_id": 2,
+                      "created_at": "2026-11-02T09:15:00.000000Z",
+                      "updated_at": "2026-11-02T09:15:00.000000Z"
+                    }
+                  }
+                ],
+                "category": {
+                  "id": 1,
+                  "title": "Mobilité",
+                  "image": null,
+                  "created_at": "2026-11-02T09:15:00.000000Z",
+                  "updated_at": "2026-11-02T09:15:00.000000Z"
+                },
+                "tags": [
+                  {
+                    "id": 4,
+                    "label": "velo"
+                  },
+                  {
+                    "id": 9,
+                    "label": "mobilite-douce"
+                  }
+                ],
+                "like": [
+                  {
+                    "id": 540,
+                    "post_id": 105,
+                    "user_id": 27,
+                    "created_at": "2026-11-02T09:15:00.000000Z",
+                    "updated_at": "2026-11-02T09:15:00.000000Z"
+                  }
+                ],
+                "comment": [
+                  {
+                    "id": 88,
+                    "post_id": 105,
+                    "author_id": 27,
+                    "content": "Je te rejoins !",
+                    "created_at": "2026-11-02T09:15:00.000000Z",
+                    "updated_at": "2026-11-02T09:15:00.000000Z",
+                    "users": {
+                      "id": 27,
+                      "username": "leo_velo",
+                      "email": "leo_velo@example.com",
+                      "image": "public/users/leo_velo.jpg",
+                      "birthdate": "1995-04-18",
+                      "biography": "Zéro déchet depuis 2020.",
+                      "position": "Lyon",
+                      "is_private": false,
+                      "badge_id": 2,
+                      "created_at": "2026-11-02T09:15:00.000000Z",
+                      "updated_at": "2026-11-02T09:15:00.000000Z"
+                    }
+                  }
+                ],
+                "user": {
+                  "id": 12,
+                  "username": "camille_verte",
+                  "email": "camille_verte@example.com",
+                  "image": "public/users/camille_verte.jpg",
+                  "birthdate": "1995-04-18",
+                  "biography": "Zéro déchet depuis 2020.",
+                  "position": "Lyon",
+                  "is_private": false,
+                  "badge_id": 2,
+                  "created_at": "2026-11-02T09:15:00.000000Z",
+                  "updated_at": "2026-11-02T09:15:00.000000Z",
+                  "badge": {
+                    "id": 2,
+                    "title": "Bourgeon Actif",
+                    "image": null,
+                    "type": "badge",
+                    "point": 250,
+                    "created_at": "2026-11-02T09:15:00.000000Z",
+                    "updated_at": "2026-11-02T09:15:00.000000Z"
+                  }
+                }
+              }
+            ]
+          }
+        headers: []
+        description: ''
+      -
+        custom: []
+        status: 401
+        content: '{"message": "Unauthenticated."}'
+        headers: []
+        description: 'Jeton absent ou invalide'
+      -
+        custom: []
+        status: 403
+        content: '{"message": "Access denied"}'
+        headers: []
+        description: 'Clé X-API-KEY absente ou invalide'
+    responseFields: []
+    auth:
+      - headers
+      - Authorization
+      - 'Bearer aeEfP6bZ46DkvV31d5hac8g'
+    controller: null
+    method: null
+    route: null

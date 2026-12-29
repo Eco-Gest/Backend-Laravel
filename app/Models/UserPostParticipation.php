@@ -1,32 +1,42 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
-use App\Models\Post;
-use App\Models\User;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
-class UserPostParticipation extends Model
+/**
+ * DAO Eloquent : table, champs assignables et relations uniquement. Les noms des relations sont
+ * conservés tels quels : ils déterminent les clés du JSON renvoyé par l'API (contrat OpenAPI).
+ *
+ * @property int $id
+ * @property int $participant_id
+ * @property int $post_id
+ * @property bool $is_completed
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read User|null $users
+ * @property-read Post|null $posts
+ */
+final class UserPostParticipation extends Model
 {
-    use HasFactory;
-
-
+    /** @var string */
     protected $table = 'user_post_participation';
 
-    protected $fillable = [
-        'id',
-        'participant_id',
-        'post_id',
-        'is_completed'
-    ];
+    /** @var list<string> */
+    protected $fillable = ['participant_id', 'post_id', 'is_completed'];
 
-    public function users()
+    /** @return BelongsTo<User, $this> */
+    public function users(): BelongsTo
     {
         return $this->belongsTo(User::class, 'participant_id');
     }
 
-    public function posts()
+    /** @return BelongsTo<Post, $this> */
+    public function posts(): BelongsTo
     {
         return $this->belongsTo(Post::class, 'post_id');
     }

@@ -1,29 +1,26 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Mail;
 
-use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
-use Illuminate\Queue\SerializesModels;
 
-class ReportMail extends Mailable
+/** Signalement d'une publication, envoyé à l'équipe de modération. */
+final class ReportMail extends Mailable
 {
-    /**
-     * Elements de report
-     * @var array
-     */
-    public $report;
-
-    public function __construct($report)
+    /** @param array{ID: int|string, title: string, authorID: int|string, result: string, content?: string|null} $report */
+    public function __construct(
+        public readonly array $report,
+    ) {}
+    public function envelope(): Envelope
     {
-        $this->report = $report;
+        return new Envelope(subject: 'Ecogest : vous avez un nouveau signalement');
     }
-
-    public function build()
+    public function content(): Content
     {
-        return $this->from(env('MAIL_FROM_ADDRESS'))->view('emails.report')->with(['report' => $this->report])->subject('Ecogest : vous avez un nouveau signalement');
+        return new Content(view: 'emails.report', with: ['report' => $this->report]);
     }
 }

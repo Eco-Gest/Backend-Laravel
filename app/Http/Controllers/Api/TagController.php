@@ -1,75 +1,57 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Api;
-use App\Http\Controllers\Controller;
-use App\Models\Tag;
-use Illuminate\Http\Request;
 
-class TagController extends Controller
+use App\Http\Requests\Social\StoreTagRequest;
+use App\Http\Resources\TagResource;
+use App\Services\Contracts\TagServiceInterface;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+
+final class TagController
 {
+    public function __construct(
+        private readonly TagServiceInterface $tags,
+    ) {}
+
     /**
-     * Display a listing of the resource.
+     * Liste des tags
+     *
+     * @group Tags
+     * @responseFile 200 docs/api/responses/tags.json
+     * @response 403 scenario="Clé X-API-KEY absente ou invalide" {"message": "Access denied"}
+     * @response 401 scenario="Jeton absent ou invalide" {"message": "Unauthenticated."}
      */
-    public function index()
+    public function index(): AnonymousResourceCollection
     {
-        $tags = Tag::get();
-        return response()->json($tags);
+        return TagResource::collection($this->tags->all());
     }
 
     /**
-     * Store a newly created resource in storage.
+     * Créer un tag
+     *
+     * Un libellé déjà utilisé renvoie le tag existant.
+     *
+     * @group Tags
+     * @bodyParam tag string required Libellé. Example: compost
+     * @responseFile 200 docs/api/responses/tag.json
+     * @responseFile 422 scenario="Données invalides" docs/api/responses/validation-error.json
+     * @response 403 scenario="Clé X-API-KEY absente ou invalide" {"message": "Access denied"}
+     * @response 401 scenario="Jeton absent ou invalide" {"message": "Unauthenticated."}
      */
-    public function store(Request $request)
+    public function store(StoreTagRequest $request): TagResource
     {
-        $user = $this->userService->getUser();
-
-        $validated = $request->validate([
-            'tag' => "required|string",
-        ]);
-
-        $tag = Tag::create([
-            'label' => $request['tag'],
-        ]);
-        
-        $tag->save();
-        return response()->json($tag);
-    }
-
-
-    
-
-    /**
-     * Display the specified resource.
-     */
-    public function show(string $tag)
-    {
-        $user = auth()->user();
-        $userAuthenticated = auth()->user();
-        
-        if (!$userAuthenticated || !$user) {
-            return response()->json(['error' => 'User not found.'], 404);
-        }
-
-        $tag = Tag::where('label', $tag )->firstOrFail();
-        if (!$tag) {
-            return response()->json(['error' => 'Tag not found.'], 404);
-        }
+        return new TagResource($this->tags->create($request->label()));
     }
 
     /**
-     * Update the specified resource in storage.
+     * Détail d'un tag par son libellé.
+     *
+     * @hideFromAPIDocumentation
      */
-    public function update(Request $request, Tag $tag)
+    public function show(string $tag): TagResource
     {
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(int $tagId)
-    {
-        $tag = Tag::where('id', $tagId)->firstOrFail();
-        $tag->delete();
+        return new TagResource($this->tags->show($tag));
     }
 }

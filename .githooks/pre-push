@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Quality gate avant chaque push — docs/claude-tasks/quality-gate.md
+# Activation (une fois par clone) : git config core.hooksPath .githooks
+set -euo pipefail
+
+cd "$(git rev-parse --show-toplevel)"
+
+GITLEAKS_IMAGE="zricethezav/gitleaks:v8.24.2"
+REDOCLY_IMAGE="redocly/cli:1.25.11"
+
+echo "━━ Quality gate ━━"
+
+# Base de données (pour les tests) puis contrôles PHP dans le conteneur app
+docker compose up -d --quiet-pull db >/dev/null
+docker compose run --rm -T \
+    --user "$(id -u):$(id -g)" \
+    -e HOME=/tmp \
+    -e COMPOSER_HOME=/tmp/composer \
+    app composer quality
+
+echo "▶ Secrets (Gitleaks)"
+docker run --rm -v "$PWD":/repo "$GITLEAKS_IMAGE" git /repo --no-banner --redact -v
+
+echo "▶ Lint du contrat OpenAPI (Redocly)"
+docker run --rm -v "$PWD/docs/api":/spec "$REDOCLY_IMAGE" lint /spec/openapi.yaml --format=summary
+
+echo "✔ Quality gate OK : push autorisé"

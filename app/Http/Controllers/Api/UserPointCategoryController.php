@@ -1,136 +1,53 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Api;
 
-use App\Models\UsersRelation;
-use App\Models\User;
-use App\Models\UserPointCategory;
-use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
-use App\Models\Category;
-use App\Services\UserService;
+use App\Http\Resources\CategoryPointsResource;
+use App\Services\Contracts\CategoryPointsServiceInterface;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
-class UserPointCategoryController extends Controller
+final class UserPointCategoryController extends Controller
 {
+    public function __construct(
+        private readonly CategoryPointsServiceInterface $points,
+    ) {}
 
-    protected UserService $userService;
-    public function __construct(UserService $userService)
+    /**
+     * Points par catégorie
+     *
+     * `total_point` : cumul des points de la catégorie. `current_point` : points vers le prochain trophée (un trophée tous les 250).
+     *
+     * @group Gamification
+     * @urlParam userId integer required Identifiant de l'utilisateur. Example: 12
+     * @responseFile 200 docs/api/responses/categories-points.json
+     * @response 400 scenario="Compte privé non suivi" {"error": "User private"}
+     * @response 404 scenario="Utilisateur introuvable" {"message": "Not Found"}
+     * @response 403 scenario="Clé X-API-KEY absente ou invalide" {"message": "Access denied"}
+     * @response 401 scenario="Jeton absent ou invalide" {"message": "Unauthenticated."}
+     */
+    public function index(Request $request, int $userId): AnonymousResourceCollection
     {
-      $this->userService = $userService;
+        return CategoryPointsResource::collection($this->points->pointsOf($this->actorId($request), $userId));
     }
 
     /**
-     * Display a listing of the resource.
+     * Points dans une catégorie
+     *
+     * @group Gamification
+     * @urlParam userId integer required Identifiant de l'utilisateur. Example: 12
+     * @urlParam id integer required Identifiant de la catégorie. Example: 1
+     * @responseFile 200 docs/api/responses/category-points.json
+     * @response 400 scenario="Compte privé non suivi" {"error": "User private"}
+     * @response 404 scenario="Aucun point dans la catégorie" {"error": "User point category not found."}
+     * @response 403 scenario="Clé X-API-KEY absente ou invalide" {"message": "Access denied"}
+     * @response 401 scenario="Jeton absent ou invalide" {"message": "Unauthenticated."}
      */
-    public function index(int $userId)
+    public function show(Request $request, int $userId, int $categoryId): CategoryPointsResource
     {
-        $user = User::where('id', $userId)->firstOrFail();
-
-        $userAuthenticated = auth()->user();
-        
-        if (!$userAuthenticated || !$user) {
-            return response()->json(['error' => 'User not found.'], 404);
-        }
-        if ($user->is_private) {
-            $userAuthenticatedFollowing =  UsersRelation::where(['status' => 'approved', 'following_id' => $user->id, 'follower_id' => $userAuthenticated->id]);
-            if ($userAuthenticatedFollowing->count() < 1  && $userId != $userAuthenticated->id) {
-                return response()->json(['error' => 'User private'], 400);
-            }
-        }
-
-        $userPointCategory = UserPointCategory::where('user_id', $userId)->get();
-
-        if (!$userPointCategory) {
-            return response()->json(['error' => 'User point category not found.'], 404);
-
-        }
-
-        return response()->json($userPointCategory);
-    }
-
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request)
-    {
-        $user = $this->userService->getUser();
-
-        $validated = $request->validate([
-            'category_id' => 'required',
-        ]);
-
-        $category = Category::where('id', $request['category_id'])->first();
-        if (!$category) {
-            return response()->json(['error' => 'Category not found.'], 404);
-        }
-
-        $userPointCategoryAlreadyExists = UserPointCategory::where(['user_id' => $user->id, 'category_id' => $validated['category_id']])->count();
-        if ($userPointCategoryAlreadyExists > 0) {
-            return response()->json(['error' => 'User has already points in this cateogry.'], 400);
-        }
-
-        $userPointCategory = UserPointCategory::create([
-            'user_id' => $user->id,
-            'category_id' => $category->id,
-        ]);
-
-        $userPointCategory->save();
-        return response()->json($userPointCategory);
-    }
-
-    /**
-     * Display the specified resource.
-     */
-    public function show(int $userId, int $categoryId)
-    {
-        $user = User::where('id', $userId)->firstOrFail();
-
-        $userAuthenticated = auth()->user();
-        
-        if (!$userAuthenticated || !$user) {
-            return response()->json(['error' => 'User not found.'], 404);
-        }
-        if ($user->is_private) {
-            $userAuthenticatedFollowing =  UsersRelation::where(['status' => 'approved', 'following_id' => $user->id, 'follower_id' => $userAuthenticated->id]);
-            if ($userAuthenticatedFollowing->count() < 1  && $userId != $userAuthenticated->id) {
-                return response()->json(['error' => 'User private'], 400);
-            }
-        }
-
-        $userPointCategory = UserPointCategory::where(['user_id' => $user->id, 'category_id' => $categoryId])->first();
-
-        if (!$userPointCategory) {
-            return response()->json(['error' => 'User point category not found.'], 404);
-        }
-
-        return response()->json($userPointCategory);
-    }
-
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(int $categoryId)
-    {
-        $user = auth()->user();
-
-        $userPointCategory = UserPointCategory::where(['user_id' => $user->id, 'category_id' => $categoryId])->first();
-
-        if (!$user) {
-            return response()->json(['error' => 'User not found.'], 404);
-        }
-
-        $userPointCategory->update();
-
-        return response()->json($userPointCategory);
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(int $id)
-    {
-        $userPointCategory = UserPointCategory::where('id', $id)->firstOrFail();
-
-        $userPointCategory->delete();
+        return new CategoryPointsResource($this->points->pointsInCategory($this->actorId($request), $userId, $categoryId));
     }
 }

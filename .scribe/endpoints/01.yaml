@@ -1,0 +1,550 @@
+name: Authentification
+description: ''
+endpoints:
+  -
+    custom: []
+    httpMethods:
+      - POST
+    uri: api/login
+    metadata:
+      custom: []
+      groupName: Authentification
+      groupDescription: ''
+      subgroup: ''
+      subgroupDescription: ''
+      title: Connexion
+      description: "Échange l'e-mail et le mot de passe contre un jeton d'accès Bearer."
+      authenticated: false
+      deprecated: false
+    headers:
+      Content-Type: application/json
+      Accept: application/json
+      X-API-KEY: '{API_KEY}'
+    urlParameters: []
+    cleanUrlParameters: []
+    queryParameters: []
+    cleanQueryParameters: []
+    bodyParameters:
+      email:
+        custom: []
+        name: email
+        description: 'Adresse e-mail du compte.'
+        required: true
+        example: camille_verte@example.com
+        type: string
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+      password:
+        custom: []
+        name: password
+        description: 'Mot de passe.'
+        required: true
+        example: Ecogest!2026
+        type: string
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+    cleanBodyParameters:
+      email: camille_verte@example.com
+      password: Ecogest!2026
+    fileParameters: []
+    responses:
+      -
+        custom: []
+        status: 200
+        content: |
+          {
+            "access_token": "7|bA9kQ2xYp4LmN8vR3tW6zC1dF5gH0jKs",
+            "token_type": "Bearer"
+          }
+        headers: []
+        description: ''
+      -
+        custom: []
+        status: 400
+        content: '{"message": "Login information is invalid."}'
+        headers: []
+        description: 'Identifiants invalides'
+      -
+        custom: []
+        status: 403
+        content: '{"message": "Access denied"}'
+        headers: []
+        description: 'Clé X-API-KEY absente ou invalide'
+    responseFields:
+      access_token:
+        custom: []
+        name: access_token
+        description: 'Jeton à envoyer dans le header `Authorization: Bearer {access_token}`.'
+        required: false
+        example: null
+        type: string
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: false
+        deprecated: false
+      token_type:
+        custom: []
+        name: token_type
+        description: 'Toujours `Bearer`.'
+        required: false
+        example: null
+        type: string
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: false
+        deprecated: false
+    auth: []
+    controller: null
+    method: null
+    route: null
+  -
+    custom: []
+    httpMethods:
+      - POST
+    uri: api/register
+    metadata:
+      custom: []
+      groupName: Authentification
+      groupDescription: ''
+      subgroup: ''
+      subgroupDescription: ''
+      title: Inscription
+      description: "Crée un compte public avec le badge de départ et renvoie directement un jeton d'accès."
+      authenticated: false
+      deprecated: false
+    headers:
+      Content-Type: application/json
+      Accept: application/json
+      X-API-KEY: '{API_KEY}'
+    urlParameters: []
+    cleanUrlParameters: []
+    queryParameters: []
+    cleanQueryParameters: []
+    bodyParameters:
+      email:
+        custom: []
+        name: email
+        description: 'Adresse e-mail valide et unique.'
+        required: true
+        example: camille_verte@example.com
+        type: string
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+      username:
+        custom: []
+        name: username
+        description: 'Pseudo unique, entre 5 et 29 caractères.'
+        required: true
+        example: camille_verte
+        type: string
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+      password:
+        custom: []
+        name: password
+        description: 'Au moins 8 caractères dont une minuscule, une majuscule, un chiffre et un caractère spécial.'
+        required: true
+        example: Ecogest!2026
+        type: string
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+    cleanBodyParameters:
+      email: camille_verte@example.com
+      username: camille_verte
+      password: Ecogest!2026
+    fileParameters: []
+    responses:
+      -
+        custom: []
+        status: 200
+        content: |
+          {
+            "access_token": "7|bA9kQ2xYp4LmN8vR3tW6zC1dF5gH0jKs",
+            "token_type": "Bearer"
+          }
+        headers: []
+        description: ''
+      -
+        custom: []
+        status: 400
+        content: '{"message": "Email format is invalid."}'
+        headers: []
+        description: 'E-mail invalide'
+      -
+        custom: []
+        status: 400
+        content: '{"message": "Username format is invalid (it musts contain between 5 & 29 characters)."}'
+        headers: []
+        description: 'Pseudo invalide'
+      -
+        custom: []
+        status: 400
+        content: '{"message": "Password format is invalid."}'
+        headers: []
+        description: 'Mot de passe trop faible'
+      -
+        custom: []
+        status: 403
+        content: '{"message": "Access denied"}'
+        headers: []
+        description: 'Clé X-API-KEY absente ou invalide'
+      -
+        custom: []
+        status: 409
+        content: '{"message": "Email already used."}'
+        headers: []
+        description: 'E-mail déjà utilisé'
+      -
+        custom: []
+        status: 409
+        content: '{"message": "Username already used."}'
+        headers: []
+        description: 'Pseudo déjà utilisé'
+    responseFields:
+      access_token:
+        custom: []
+        name: access_token
+        description: 'Jeton à envoyer dans le header `Authorization: Bearer {access_token}`.'
+        required: false
+        example: null
+        type: string
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: false
+        deprecated: false
+      token_type:
+        custom: []
+        name: token_type
+        description: 'Toujours `Bearer`.'
+        required: false
+        example: null
+        type: string
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: false
+        deprecated: false
+    auth: []
+    controller: null
+    method: null
+    route: null
+  -
+    custom: []
+    httpMethods:
+      - POST
+    uri: api/request-reset-password
+    metadata:
+      custom: []
+      groupName: Authentification
+      groupDescription: ''
+      subgroup: ''
+      subgroupDescription: ''
+      title: 'Mot de passe oublié : demande'
+      description: 'Envoie un e-mail contenant un lien de réinitialisation avec un jeton à usage unique.'
+      authenticated: false
+      deprecated: false
+    headers:
+      Content-Type: application/json
+      Accept: application/json
+      X-API-KEY: '{API_KEY}'
+    urlParameters: []
+    cleanUrlParameters: []
+    queryParameters: []
+    cleanQueryParameters: []
+    bodyParameters:
+      email:
+        custom: []
+        name: email
+        description: 'E-mail du compte.'
+        required: true
+        example: camille_verte@example.com
+        type: string
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+    cleanBodyParameters:
+      email: camille_verte@example.com
+    fileParameters: []
+    responses:
+      -
+        custom: []
+        status: 200
+        content: '{"message": "Email sent to reset password"}'
+        headers: []
+        description: ''
+      -
+        custom: []
+        status: 403
+        content: '{"message": "Access denied"}'
+        headers: []
+        description: 'Clé X-API-KEY absente ou invalide'
+      -
+        custom: []
+        status: 404
+        content: '{"message": "Not Found"}'
+        headers: []
+        description: 'Compte introuvable'
+      -
+        custom: []
+        status: 422
+        content: |
+          {
+            "message": "The content field is required.",
+            "errors": {
+              "content": [
+                "The content field is required."
+              ]
+            }
+          }
+        headers: []
+        description: 'Données invalides'
+    responseFields: []
+    auth: []
+    controller: null
+    method: null
+    route: null
+  -
+    custom: []
+    httpMethods:
+      - POST
+    uri: api/reset-password
+    metadata:
+      custom: []
+      groupName: Authentification
+      groupDescription: ''
+      subgroup: ''
+      subgroupDescription: ''
+      title: 'Mot de passe oublié : réinitialisation'
+      description: |-
+        Définit un nouveau mot de passe à partir du jeton reçu par e-mail.
+
+        Le jeton est à usage unique et expire au bout de 60 minutes. **Attention** : le code HTTP est toujours 200, le résultat est dans le champ `status` (écart E-12).
+      authenticated: false
+      deprecated: false
+    headers:
+      Content-Type: application/json
+      Accept: application/json
+      X-API-KEY: '{API_KEY}'
+    urlParameters: []
+    cleanUrlParameters: []
+    queryParameters: []
+    cleanQueryParameters: []
+    bodyParameters:
+      token:
+        custom: []
+        name: token
+        description: 'Jeton reçu par e-mail (64 caractères).'
+        required: true
+        example: Zx8Lq0...
+        type: string
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+      email:
+        custom: []
+        name: email
+        description: 'E-mail du compte.'
+        required: true
+        example: camille_verte@example.com
+        type: string
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+      password:
+        custom: []
+        name: password
+        description: "Nouveau mot de passe (même règle qu'à l'inscription)."
+        required: true
+        example: Ecogest!2027
+        type: string
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+      confirm_password:
+        custom: []
+        name: confirm_password
+        description: 'Identique à `password`.'
+        required: true
+        example: Ecogest!2027
+        type: string
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+    cleanBodyParameters:
+      token: Zx8Lq0...
+      email: camille_verte@example.com
+      password: Ecogest!2027
+      confirm_password: Ecogest!2027
+    fileParameters: []
+    responses:
+      -
+        custom: []
+        status: 200
+        content: '{"status": 400, "message": "This password reset token is invalid.", "data": []}'
+        headers: []
+        description: 'Jeton invalide ou expiré'
+      -
+        custom: []
+        status: 200
+        content: |
+          {
+            "status": 200,
+            "message": "Password updated successfully.",
+            "data": []
+          }
+        headers: []
+        description: ''
+      -
+        custom: []
+        status: 403
+        content: '{"message": "Access denied"}'
+        headers: []
+        description: 'Clé X-API-KEY absente ou invalide'
+      -
+        custom: []
+        status: 404
+        content: '{"message": "Not Found"}'
+        headers: []
+        description: 'Compte introuvable'
+    responseFields: []
+    auth: []
+    controller: null
+    method: null
+    route: null
+  -
+    custom: []
+    httpMethods:
+      - POST
+    uri: api/change-password
+    metadata:
+      custom: []
+      groupName: Authentification
+      groupDescription: ''
+      subgroup: ''
+      subgroupDescription: ''
+      title: 'Changer son mot de passe'
+      description: '**Attention** : le code HTTP est toujours 200, le résultat est dans le champ `status` du corps (écart E-12).'
+      authenticated: true
+      deprecated: false
+    headers:
+      Authorization: 'Bearer {ACCESS_TOKEN}'
+      Content-Type: application/json
+      Accept: application/json
+      X-API-KEY: '{API_KEY}'
+    urlParameters: []
+    cleanUrlParameters: []
+    queryParameters: []
+    cleanQueryParameters: []
+    bodyParameters:
+      old_password:
+        custom: []
+        name: old_password
+        description: 'Mot de passe actuel.'
+        required: true
+        example: Ecogest!2026
+        type: string
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+      new_password:
+        custom: []
+        name: new_password
+        description: "Nouveau mot de passe, différent de l'actuel, même règle qu'à l'inscription."
+        required: true
+        example: Ecogest!2027
+        type: string
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+      confirm_password:
+        custom: []
+        name: confirm_password
+        description: 'Identique à `new_password`.'
+        required: true
+        example: Ecogest!2027
+        type: string
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+    cleanBodyParameters:
+      old_password: Ecogest!2026
+      new_password: Ecogest!2027
+      confirm_password: Ecogest!2027
+    fileParameters: []
+    responses:
+      -
+        custom: []
+        status: 200
+        content: '{"status": 400, "message": "Check your old password.", "data": []}'
+        headers: []
+        description: 'Ancien mot de passe incorrect'
+      -
+        custom: []
+        status: 200
+        content: |
+          {
+            "status": 200,
+            "message": "Password updated successfully.",
+            "data": []
+          }
+        headers: []
+        description: ''
+      -
+        custom: []
+        status: 401
+        content: '{"message": "Unauthenticated."}'
+        headers: []
+        description: 'Jeton absent ou invalide'
+      -
+        custom: []
+        status: 403
+        content: '{"message": "Access denied"}'
+        headers: []
+        description: 'Clé X-API-KEY absente ou invalide'
+    responseFields:
+      status:
+        custom: []
+        name: status
+        description: '200 en cas de succès, 400 sinon.'
+        required: false
+        example: null
+        type: integer
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: false
+        deprecated: false
+      message:
+        custom: []
+        name: message
+        description: 'Message de résultat.'
+        required: false
+        example: null
+        type: string
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: false
+        deprecated: false
+    auth:
+      - headers
+      - Authorization
+      - 'Bearer aeEfP6bZ46DkvV31d5hac8g'
+    controller: null
+    method: null
+    route: null

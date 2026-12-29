@@ -1,200 +1,158 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Api;
 
-use App\Events\SubscriptionEvent;
 use App\Http\Controllers\Controller;
-use App\Models\Post;
-use App\Models\User;
-use App\Notifications\UserSubscribed;
+use App\Http\Resources\RelationResource;
+use App\Services\Contracts\RelationServiceInterface;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use App\Services\UserService;
 
-use App\Models\UsersRelation;
-
-class UsersRelationController extends Controller
+final class UsersRelationController extends Controller
 {
-    protected UserService $userService;
-    public function __construct(UserService $userService)
-    {
-        $this->userService = $userService;
-    }
-    /**
-     * subscribe to a user
-     */
-    public function subscribe(int $userId)
-    {
-        $userAuthenticated = $this->userService->getUser();
-        if (!$userAuthenticated) {
-            return response()->json(['error' => 'User not found.'], 404);
-        }
-
-        $userAlreadySubscribed = UsersRelation::where(['follower_id' => $userAuthenticated->id, 'following_id' => $userId])
-            ->where(function ($query) {
-                $query->where('status', 'approved')->orWhere('status', 'pending');
-            });
-
-        if ($userAlreadySubscribed->count() > 0) {
-            return response()->json(['error' => 'User subcription is already approved or is pending.'], 400);
-        }
-
-        if ($userAuthenticated->id == $userId) {
-            return response()->json(['error' => 'Impossible to subscribe to yourself'], 400);
-        }
-
-        $subscription = UsersRelation::create([
-            'follower_id' => $userAuthenticated->id,
-            'following_id' => $userId,
-            'status' => 'pending',
-        ]);
-        $user = User::where('id', $userId)->first();
-        $user->notify(new UserSubscribed($subscription, $userAuthenticated));
-
-        $subscription->save();
-        return response()->json($subscription);
-    }
-
+    public function __construct(
+        private readonly RelationServiceInterface $relations,
+    ) {}
 
     /**
-     * Unsubscribe to a user.
+     * Suivre
+     *
+     * Compte public : l'abonnement est immédiat (`approved`). Compte privé : une demande est créée (`pending`), à accepter par l'utilisateur. Il est notifié dans les deux cas.
+     *
+     * @group Abonnements et blocage
+     * @urlParam userId integer required Identifiant de l'autre utilisateur. Example: 27
+     * @responseFile 200 scenario="Compte public" docs/api/responses/relation-approved.json
+     * @responseFile 200 scenario="Compte privé" docs/api/responses/relation-pending.json
+     * @response 400 scenario="Demande déjà faite" {"error": "User subcription is already approved or is pending."}
+     * @response 400 scenario="Soi-même" {"error": "Impossible to subscribe to yourself"}
+     * @response 400 scenario="Utilisateur bloqué par moi" {"error": "Unblock the user before subscribing."}
+     * @response 403 scenario="Clé X-API-KEY absente ou invalide" {"message": "Access denied"}
+     * @response 401 scenario="Jeton absent ou invalide" {"message": "Unauthenticated."}
      */
-
-    public function unSubscribe(int $userId)
+    public function subscribe(Request $request, int $userId): RelationResource
     {
-        $userAuthenticated = $this->userService->getUser();
-
-        if (!$userAuthenticated) {
-            return response()->json(['error' => 'User not found.'], 404);
-        }
-
-        $userSubscriptionExists = UsersRelation::where(['follower_id' => $userAuthenticated->id, 'following_id' => $userId, 'status' => 'approved']);
-        if ($userSubscriptionExists->count() == 0) {
-            return response()->json(['error' => 'Subscription not found.'], 404);
-        }
-
-        $userSubscriptionExists->delete();
-        return response()->json('User unfollowed');
+        return new RelationResource($this->relations->subscribe($this->actorId($request), $userId));
     }
 
     /**
-     * Accept a subscription
+     * Se désabonner
+     *
+     * @group Abonnements et blocage
+     * @urlParam userId integer required Identifiant de l'autre utilisateur. Example: 27
+     * @response 200 "User unfollowed"
+     * @response 404 scenario="Pas abonné" {"error": "Subscription not found."}
+     * @response 403 scenario="Clé X-API-KEY absente ou invalide" {"message": "Access denied"}
+     * @response 401 scenario="Jeton absent ou invalide" {"message": "Unauthenticated."}
      */
-
-    public function acceptSubscriptionRequest(int $userId)
+    public function unSubscribe(Request $request, int $userId): JsonResponse
     {
-        $userAuthenticated = $this->userService->getUser();
+        $this->relations->unsubscribe($this->actorId($request), $userId);
 
-        if (!$userAuthenticated) {
-            return response()->json(['error' => 'User not found.'], 404);
-        }
-
-        $subscription = UsersRelation::where(['following_id' => $userAuthenticated->id, 'follower_id' => $userId, 'status' => 'pending'])->firstOrFail();
-        if ($subscription->count() == 0) {
-            return response()->json(['error' => 'Subscription request not found.'], 404);
-        }
-
-        $user = User::where('id', $userAuthenticated->id)->first();
-
-        $subscription->status = 'approved';
-        $subscription->save();
-
-        $userAuthenticated->notify(new UserSubscribed($subscription, $userAuthenticated));
-
-        return response()->json($subscription);
+        return new JsonResponse('User unfollowed');
     }
 
     /**
-     * Cancel a subscription
+     * Accepter une demande
+     *
+     * La demande de `userId` passe à `approved`.
+     *
+     * @group Abonnements et blocage
+     * @urlParam userId integer required Utilisateur qui a fait la demande. Example: 27
+     * @responseFile 200 docs/api/responses/relation-approved.json
+     * @response 404 scenario="Demande introuvable" {"message": "Not Found"}
+     * @response 403 scenario="Clé X-API-KEY absente ou invalide" {"message": "Access denied"}
+     * @response 401 scenario="Jeton absent ou invalide" {"message": "Unauthenticated."}
      */
-
-    public function cancelSubscriptionRequest(int $userId)
+    public function acceptSubscriptionRequest(Request $request, int $userId): RelationResource
     {
-        $userAuthenticated = $this->userService->getUser();
-
-        if (!$userAuthenticated) {
-            return response()->json(['error' => 'User not found.'], 404);
-        }
-
-        $subscription = UsersRelation::where(['follower_id' => $userAuthenticated->id, 'following_id' => $userId, 'status' => 'pending'])->firstOrFail();
-        if ($subscription->count() == 0) {
-            return response()->json(['error' => 'Subscription request not found.'], 404);
-        }
-
-        $subscription->delete();
-        return response()->json('Subscription request canceled');
-    }
-
-
-    /**
-     * Accept a subscription
-     */
-
-    public function declineSubscriptionRequest(int $userId)
-    {
-        $userAuthenticated = $this->userService->getUser();
-
-        if (!$userAuthenticated) {
-            return response()->json(['error' => 'User not found.'], 404);
-        }
-
-        $subscription = UsersRelation::where(['following_id' => $userAuthenticated->id, 'follower_id' => $userId, 'status' => 'pending']);
-        if ($subscription->count() == 0) {
-            return response()->json(['error' => 'Subscription request not found.'], 404);
-        }
-        $subscription->delete();
-        return response()->json('Subscription request declined');
-    }
-    public function removeFollower(int $userId)
-    {
-        $userAuthenticated = $this->userService->getUser();
-
-        $subscription = UsersRelation::where(['following_id' => $userAuthenticated->id, 'follower_id' => $userId, 'status' => 'approved'])->firstOrFail();
-        $subscription->delete();
-        return response()->json('Followed removed');
+        return new RelationResource($this->relations->acceptRequest($this->actorId($request), $userId));
     }
 
     /**
-     * Block a user
-     * @param int $userId
+     * Annuler ma demande
+     *
+     * @group Abonnements et blocage
+     * @urlParam userId integer required Identifiant de l'autre utilisateur. Example: 27
+     * @response 200 "Subscription request canceled"
+     * @response 404 scenario="Demande introuvable" {"message": "Not Found"}
+     * @response 403 scenario="Clé X-API-KEY absente ou invalide" {"message": "Access denied"}
+     * @response 401 scenario="Jeton absent ou invalide" {"message": "Unauthenticated."}
      */
-    public function blockUser(int $userId)
+    public function cancelSubscriptionRequest(Request $request, int $userId): JsonResponse
     {
-        $userAuthenticated = $this->userService->getUser();
+        $this->relations->cancelRequest($this->actorId($request), $userId);
 
-        $subscription = UsersRelation::where(['follower_id' => $userAuthenticated->id, 'following_id' => $userId])->first();
-        if ($subscription == null) {
-            $subscription = UsersRelation::create([
-                'follower_id' => $userAuthenticated->id,
-                'following_id' => $userId,
-                'status' => 'blocked',
-            ]);
-        } else {
-            $subscription->status = 'blocked';
-        }
-
-        $followerSubscription = UsersRelation::where(['following_id' => $userAuthenticated->id, 'follower_id' => $userId])->first();
-
-        if ($followerSubscription != null) {
-            $followerSubscription->delete();
-        }
-        
-        $subscription->save();
-
-        return response()->json('User blocked successfully');
+        return new JsonResponse('Subscription request canceled');
     }
 
+    /**
+     * Refuser une demande
+     *
+     * @group Abonnements et blocage
+     * @urlParam userId integer required Utilisateur qui a fait la demande. Example: 27
+     * @response 200 "Subscription request declined"
+     * @response 404 scenario="Demande introuvable" {"error": "Subscription request not found."}
+     * @response 403 scenario="Clé X-API-KEY absente ou invalide" {"message": "Access denied"}
+     * @response 401 scenario="Jeton absent ou invalide" {"message": "Unauthenticated."}
+     */
+    public function declineSubscriptionRequest(Request $request, int $userId): JsonResponse
+    {
+        $this->relations->declineRequest($this->actorId($request), $userId);
+
+        return new JsonResponse('Subscription request declined');
+    }
 
     /**
-     * unBlock a user
-     * @param int $userId
+     * Retirer un abonné
+     *
+     * @group Abonnements et blocage
+     * @urlParam userId integer required Abonné à retirer. Example: 27
+     * @response 200 "Followed removed"
+     * @response 404 scenario="Abonnement introuvable" {"message": "Not Found"}
+     * @response 403 scenario="Clé X-API-KEY absente ou invalide" {"message": "Access denied"}
+     * @response 401 scenario="Jeton absent ou invalide" {"message": "Unauthenticated."}
      */
-    public function unblockUser(int $userId)
+    public function removeFollower(Request $request, int $userId): JsonResponse
     {
-        $userAuthenticated = $this->userService->getUser();
+        $this->relations->removeFollower($this->actorId($request), $userId);
 
-        $subscription = UsersRelation::where(['follower_id' => $userAuthenticated->id, 'following_id' => $userId, 'status' => 'blocked'])->firstOrFail();
-        $subscription->delete();
+        return new JsonResponse('Followed removed');
+    }
 
-        return response()->json('User unblocked successfully');
+    /**
+     * Bloquer un utilisateur
+     *
+     * Les deux utilisateurs ne voient plus le contenu l'un de l'autre ; l'abonnement de l'utilisateur bloqué est supprimé.
+     *
+     * @group Abonnements et blocage
+     * @urlParam userId integer required Identifiant de l'autre utilisateur. Example: 27
+     * @response 200 "User blocked successfully"
+     * @response 403 scenario="Clé X-API-KEY absente ou invalide" {"message": "Access denied"}
+     * @response 401 scenario="Jeton absent ou invalide" {"message": "Unauthenticated."}
+     */
+    public function blockUser(Request $request, int $userId): JsonResponse
+    {
+        $this->relations->block($this->actorId($request), $userId);
+
+        return new JsonResponse('User blocked successfully');
+    }
+
+    /**
+     * Débloquer un utilisateur
+     *
+     * @group Abonnements et blocage
+     * @urlParam userId integer required Identifiant de l'autre utilisateur. Example: 27
+     * @response 200 "User unblocked successfully"
+     * @response 404 scenario="Blocage introuvable" {"message": "Not Found"}
+     * @response 403 scenario="Clé X-API-KEY absente ou invalide" {"message": "Access denied"}
+     * @response 401 scenario="Jeton absent ou invalide" {"message": "Unauthenticated."}
+     */
+    public function unblockUser(Request $request, int $userId): JsonResponse
+    {
+        $this->relations->unblock($this->actorId($request), $userId);
+
+        return new JsonResponse('User unblocked successfully');
     }
 }

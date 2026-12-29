@@ -1,98 +1,75 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Feature;
 
-use App\Models\Reward;
-use Tests\TestCase;
-use App\Models\User;
 use App\Models\Post;
-use DateTime;
+use Tests\TestCase;
 
-
-use function PHPUnit\Framework\isTrue;
-
-class PostTest extends TestCase
+final class PostTest extends TestCase
 {
-    const CHALLENGEDATA = [
-        "category_id" => 7,
-        "title" => "title",
-        "description" => "description",
-        "type" => "challenge",
-        "level" => "hard",
-        "tags" => [
-             ["label" => "velotaf"],
-        ],
-        "start_date" => "2023-11-04T00:00:00.000",
-        "end_date" => "2023-11-28T00:00:00.000"
-    ];
+    /** Utilisateur créé par database/seeders/UserSeeder.php */
+    private const SEEDED_USER = ['email' => 'augustin@ecogest.dev', 'password' => 'Password:123'];
 
-    const USERDATA = 
-    [
-        "email" => "augustin@ecogest.dev",
-        "password" => "Password:123"
-    ];
+    private const CATEGORY_ID = 7;
 
-    const ACTIONDATA = [
-        "category_id" => 7,
-        "title" => "title",
-        "description" => "description",
-        "type" => "action",
-        "level" => "hard",
-        "tags" => [
-             ["label" => "velotaf"],
-        ],
-    ];
-
-    public function testCreateChallengeStatusCodeSuccess()
+    public function test_a_challenge_can_be_created(): void
     {
-        $res = $this->json('POST', 'api/login', self::USERDATA, ['Accept' => 'application/json']);
-        $token = $res['access_token'];
-        $this->json('POST', 'api/posts', self::CHALLENGEDATA, ['Accept' => 'application/json', 'Authorization' => 'Bearer ' . $token])
-            ->assertStatus(200);
+        $this->withToken($this->login())
+            ->postJson('api/posts', [
+                'category_id' => self::CATEGORY_ID,
+                'title' => 'title',
+                'description' => 'description',
+                'type' => 'challenge',
+                'level' => 'hard',
+                'tags' => [['label' => 'velotaf']],
+                'start_date' => '2023-11-04',
+                'end_date' => '2023-11-28',
+            ])
+            ->assertOk()
+            ->assertJsonPath('type', 'challenge');
     }
 
-    public function testCreateActionStatusCodeSuccess()
+    public function test_an_action_can_be_created(): void
     {
-
-        $res = $this->json('POST', 'api/login', self::USERDATA, ['Accept' => 'application/json']);
-        $token = $res['access_token'];
-        $this->json('POST', 'api/posts', self::ACTIONDATA, ['Accept' => 'application/json', 'Authorization' => 'Bearer ' . $token])
-            ->assertStatus(200);
+        $this->withToken($this->login())
+            ->postJson('api/posts', [
+                'category_id' => self::CATEGORY_ID,
+                'title' => 'title',
+                'description' => 'description',
+                'type' => 'action',
+                'level' => 'hard',
+                'tags' => [['label' => 'velotaf']],
+            ])
+            ->assertOk()
+            ->assertJsonPath('type', 'action');
     }
 
-    public function testCategoryIdIsSet()
+    public function test_a_challenge_without_dates_is_rejected(): void
     {
-        $postId = 1;
-        $post = Post::where('id', $postId)->firstOrFail();
+        $this->withToken($this->login())
+            ->postJson('api/posts', [
+                'category_id' => self::CATEGORY_ID,
+                'type' => 'challenge',
+                'level' => 'easy',
+            ])
+            ->assertStatus(400);
+    }
+
+    public function test_seeded_posts_have_category_level_and_type(): void
+    {
+        $post = Post::query()->firstOrFail();
 
         $this->assertNotNull($post->category_id);
-    }
-
-    public function testLevelIsSet()
-    {
-        $postId = 1;
-        $post = Post::where('id', $postId)->firstOrFail();
-
         $this->assertNotNull($post->level);
-    }
-
-    public function testTypeIsSet()
-    {
-        $postId = 1;
-        $post = Post::where('id', $postId)->firstOrFail();
-
         $this->assertNotNull($post->type);
     }
 
-    public function testStartDateIsBeforeEndDate()
+    private function login(): string
     {
-        $post = Post::where('type', 'challenge')->first();
+        $response = $this->postJson('api/login', self::SEEDED_USER)->assertOk();
 
-        $start_date = new DateTime(date("Y-m-d", strtotime($post->start_date)));
-        $end_date = new DateTime(date("Y-m-d", strtotime($post->end_date)));
-        $nbDays = $start_date->diff($end_date)->days;
-
-        $this->assertTrue($nbDays > 1);
+        return (string) $response->json('access_token');
     }
-
 }

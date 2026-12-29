@@ -1,0 +1,16 @@
+<?php
+
+// Stub PHPStan : corrige le docblock du SDK pusher/pusher-push-notifications, qui déclare
+// $publishRequest comme array<string> alors que l'API attend une charge structurée par plateforme
+// (web, fcm, apns). Voir https://pusher.com/docs/beams/reference/publish-api/
+
+namespace Pusher\PushNotifications;
+
+class PushNotifications
+{
+    /**
+     * @param list<string> $interests
+     * @param array<string, mixed> $publishRequest
+     */
+    public function publishToInterests(array $interests, array $publishRequest): mixed {}
+}

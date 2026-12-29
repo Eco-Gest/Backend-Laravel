@@ -1,75 +1,54 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\Like;
-use App\Models\Post;
-use App\Notifications\PostLiked;
-use App\Services\UserService;
-use App\Events\LikeEvent;
+use App\Http\Resources\LikeResource;
+use App\Services\Contracts\LikeServiceInterface;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
-class LikeController extends Controller
+final class LikeController extends Controller
 {
-    protected UserService $userService;
-    public function __construct(UserService $userService)
+    public function __construct(
+        private readonly LikeServiceInterface $likes,
+    ) {}
+
+    /**
+     * Liker une publication
+     *
+     * Notifie l'auteur de la publication.
+     *
+     * @group Likes
+     * @urlParam postId integer required Identifiant de la publication. Example: 105
+     * @responseFile 200 docs/api/responses/like.json
+     * @response 400 scenario="Déjà liké" {"error": "Post already liked."}
+     * @response 404 scenario="Publication introuvable" {"error": "Post not found."}
+     * @response 403 scenario="Clé X-API-KEY absente ou invalide" {"message": "Access denied"}
+     * @response 401 scenario="Jeton absent ou invalide" {"message": "Unauthenticated."}
+     */
+    public function likePost(Request $request, int $postId): LikeResource
     {
-        $this->userService = $userService;
+        return new LikeResource($this->likes->like($this->actorId($request), $postId));
     }
 
     /**
-     * Like a post.
+     * Retirer son like
+     *
+     * @group Likes
+     * @urlParam postId integer required Identifiant de la publication. Example: 105
+     * @response 200 "like deleted"
+     * @response 400 scenario="Pas de like" {"error": "Post not liked."}
+     * @response 404 scenario="Publication introuvable" {"error": "Post not found."}
+     * @response 403 scenario="Clé X-API-KEY absente ou invalide" {"message": "Access denied"}
+     * @response 401 scenario="Jeton absent ou invalide" {"message": "Unauthenticated."}
      */
-    public function likePost(int $postId)
+    public function unlikePost(Request $request, int $postId): JsonResponse
     {
-        $user = $this->userService->getUser();
+        $this->likes->unlike($this->actorId($request), $postId);
 
-        $post = Post::where('id', $postId)->first();
-        if (!$post) {
-            return response()->json(['error' => 'Post not found.'], 404);
-        }
-
-        $likeAlreadyExists = Like::where(['post_id' => $postId, 'user_id' => $user->id]);
-        if ($likeAlreadyExists->count() > 0) {
-            return response()->json(['error' => 'Post already liked.'], 400);
-        }
-
-        $like = Like::create([
-            'post_id' => $postId,
-            'user_id' => $user->id,
-        ]);
-
-        $like->save();
-
-        if ($post->author_id != $user->id) {
-            $post->user->notify(new PostLiked($user, $post, $like));
-        }
-
-        return response()->json($like);
+        return new JsonResponse('like deleted');
     }
-
-
-    /**
-     * Unlike a post.
-     */
-
-    public function unlikePost(int $postId)
-    {
-        $user = $this->userService->getUser();
-
-        $post = Post::where('id', $postId)->first();
-        if (!$post) {
-            return response()->json(['error' => 'Post not found.'], 404);
-        }
-
-        $like = Like::where(['post_id' => $postId, 'user_id' => $user->id]);
-        if ($like->count() < 1) {
-            return response()->json(['error' => 'Post not liked.'], 400);
-        }
-
-
-        $like->delete();
-        return response()->json('like deleted');
-    }
-
 }

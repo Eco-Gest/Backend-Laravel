@@ -1,26 +1,11 @@
 <?php
 
+declare(strict_types=1);
+
+use App\Models\User;
 use Illuminate\Support\Facades\Broadcast;
 
-/*
-|--------------------------------------------------------------------------
-| Broadcast Channels
-|--------------------------------------------------------------------------
-|
-| Here you may register all of the event broadcasting channels that your
-| application supports. The given channel authorization callbacks are
-| used to check if an authenticated user can listen to the channel.
-|
-*/
-
-Broadcast::channel('like.user.{id}', function ($user, $id) {
-    return (int) $user->id === (int) $id;
-});
-
-Broadcast::channel('subscription.user.{id}', function ($user, $id) {
-    return (int) $user->id === (int) $id;
-});
-
-Broadcast::channel('comment.user.{id}', function ($user, $id) {
-    return (int) $user->id === (int) $id;
-});
+// Canaux privés de notifications temps réel : chaque utilisateur n'écoute que les siens
+foreach (['like', 'subscription', 'comment'] as $channel) {
+    Broadcast::channel($channel . '.user.{id}', static fn(User $user, string $id): bool => $user->id === (int) $id);
+}
