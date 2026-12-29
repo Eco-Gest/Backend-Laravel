@@ -7,6 +7,11 @@ services:
     image: ecogest-backend:latest
     restart: always
     working_dir: /var/www
+    # storage/ est monté depuis le VPS : PHP-FPM (www-data) doit pouvoir y écrire
+    command: >-
+      sh -c "chgrp -R www-data storage
+      && chmod -R ug+rwX storage
+      && exec php-fpm"
     volumes:
       # Mount storage to persist uploaded files and logs
       - ./storage:/var/www/storage

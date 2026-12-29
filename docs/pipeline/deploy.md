@@ -16,7 +16,7 @@ La liste complète des secrets attendus par le pipeline est dans [pipeline.md](p
 
 ## 3. Configuration SSL (Nginx Host)
 
-Le conteneur Docker expose le port **80**. Il est recommandé d'utiliser Nginx directement sur le VPS (hors Docker) comme reverse proxy pour gérer le SSL facilement avec Certbot.
+Le conteneur Docker est publié sur le port **8080**. Il est recommandé d'utiliser Nginx directement sur le VPS (hors Docker) comme reverse proxy pour gérer le SSL facilement avec Certbot.
 
 Exemple de config `/etc/nginx/sites-available/mon-domaine.conf` sur le VPS :
 
@@ -33,5 +33,9 @@ server {
     }
 }
 ```
+
+`X-Forwarded-For` est indispensable : l'API y lit l'adresse des visiteurs pour ses limites de débit. Elle ne
+fait confiance qu'aux proxys d'adresse privée (`app/Http/Middleware/TrustProxies.php`). Fermer le port 8080
+aux connexions extérieures dans le pare-feu.
 
 Puis lancez : `sudo certbot --nginx -d api.mon-domaine.com`

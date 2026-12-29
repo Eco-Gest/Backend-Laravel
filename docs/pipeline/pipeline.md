@@ -17,9 +17,12 @@ Un push sur `develop` ou sur une autre branche ne déclenche rien. Un commit don
    puis le code est synchronisé avec `rsync` (sans `.git`, `.github`, `node_modules`, `vendor`).
 3. **Commandes distantes** (`appleboy/ssh-action`) dans `/var/www/ecogest/backend` :
    1. génération du fichier `.env` à partir des secrets GitHub ;
-   2. `docker compose -f docker-compose.prod.yml up -d --build --remove-orphans` ;
-   3. `php artisan migrate --force` ;
-   4. `php artisan config:cache`, `route:cache`, `view:cache`.
+   2. **sauvegarde de la base** (`scripts/backup-database.sh`), avant toute modification ;
+   3. `docker compose -f docker-compose.prod.yml up -d --build --remove-orphans` ;
+   4. `php artisan migrate --force` ;
+   5. `php artisan config:cache`, `route:cache`, `view:cache`.
+
+   Une étape en échec arrête le déploiement : sans sauvegarde, rien n'est modifié.
 4. **Tag de version** : si le tag `v<contenu de VERSION>` n'existe pas, il est créé sur le commit déployé
    et poussé (`permissions: contents: write`, jeton `GITHUB_TOKEN` du workflow). Un tag existant n'est
    jamais déplacé : pensez à incrémenter `VERSION` à chaque release.
@@ -61,6 +64,17 @@ Le workflow lit tout via `secrets.*` : il faut donc créer des **secrets** (pas 
 | `DB_USERNAME` | `DB_USERNAME` | Utilisateur | `ecogest` |
 | `DB_PASSWORD` | `DB_PASSWORD` | Mot de passe | — |
 
+### E-mails — nécessaires pour recevoir les signalements
+
+| Secret | Variable `.env` | Description | Défaut |
+| --- | --- | --- | --- |
+| `MAIL_HOST` | `MAIL_HOST` | Serveur SMTP. **Sans lui, les e-mails sont seulement écrits dans les logs** | — |
+| `MAIL_USERNAME` | `MAIL_USERNAME` | Compte SMTP | — |
+| `MAIL_PASSWORD` | `MAIL_PASSWORD` | Mot de passe SMTP (sans apostrophe `'`) | — |
+| `MAIL_PORT` | `MAIL_PORT` | `587` (STARTTLS) ou `465` (TLS) | `587` |
+| `MAIL_FROM_ADDRESS` | `MAIL_FROM_ADDRESS` | Expéditeur, autorisé par le serveur SMTP | `MAIL_USERNAME` |
+| `REPORT_EMAIL` | `REPORT_EMAIL` | Destinataire des signalements | `report@ecogest.dev` |
+
 ### Pusher (temps réel et notifications push) — optionnels
 
 | Secret | Variable `.env` | Description |
@@ -98,18 +112,30 @@ fonctionnent normalement.
 Obligatoires (12) : VPS_IP, VPS_USER, SSH_PRIVATE_KEY,
                     APP_NAME, APP_KEY, APP_URL, API_KEY,
                     DB_HOST, DB_PORT, DB_DATABASE, DB_USERNAME, DB_PASSWORD
+E-mails      (6)  : MAIL_HOST, MAIL_USERNAME, MAIL_PASSWORD, MAIL_PORT, MAIL_FROM_ADDRESS, REPORT_EMAIL
 Optionnels   (6)  : PUSHER_APP_ID, PUSHER_APP_KEY, PUSHER_APP_SECRET, PUSHER_APP_CLUSTER,
                     PUSHER_BEAMS_INSTANCE_ID, PUSHER_BEAMS_SECRET_KEY
 ```
 
+## Sauvegardes de la base
+
+Chaque déploiement crée `/var/www/ecogest/backups/ecogest-<date>.dump`, lisible par le seul utilisateur
+SSH. Les 10 dernières sont gardées. Elles sont sur le même VPS que la base : en copier régulièrement
+une ailleurs.
+
+Restaurer une sauvegarde **remplace** les données actuelles :
+
+```bash
+cd /var/www/ecogest/backend
+docker run --rm -i --env-file .env --add-host host.docker.internal:host-gateway postgres:18-alpine \
+  sh -c 'PGPASSWORD="$DB_PASSWORD" pg_restore --clean --if-exists --no-owner -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USERNAME" -d "$DB_DATABASE"' \
+  < ../backups/ecogest-<date>.dump
+```
+
 ## Limites connues
 
-- **Mail non configuré** : `MAIL_*` (présentes dans `.env.example`) ne sont pas écrites par le
-  pipeline. Les mails (signalement, mot de passe oublié) ne partiront pas en production tant
-  que des secrets `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`,
-  `MAIL_ENCRYPTION`, `MAIL_FROM_ADDRESS` n'auront pas été ajoutés au workflow.
-- **Destinataire des signalements** : `REPORT_EMAIL` n'est pas écrite ; la valeur par défaut `report@ecogest.dev`
-  (`config/ecogest.php`) est utilisée.
+- **Mot de passe oublié** : l'e-mail part, mais son texte annonce que la fonction n'est pas disponible
+  (`resources/views/emails/resetPasswordNotAvailable.blade.php`).
 - **Versions d'actions** : `actions/checkout@v2` est ancienne et `appleboy/ssh-action@master`
   n'est pas figée sur une version. À mettre à jour (`actions/checkout@v4`, tag précis pour ssh-action).
 - **`StrictHostKeyChecking=no`** est utilisé pour SSH : pratique mais n'empêche pas une attaque

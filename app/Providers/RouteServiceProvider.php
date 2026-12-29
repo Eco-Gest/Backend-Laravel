@@ -19,6 +19,9 @@ final class RouteServiceProvider extends ServiceProvider
     public function boot(): void
     {
         RateLimiter::for('api', static fn(Request $request): Limit => Limit::perMinute(60)->by((string) ($request->user()?->getAuthIdentifier() ?? $request->ip())));
+        // Images : un seul écran en affiche plusieurs, elles ont donc leur propre limite
+        RateLimiter::for('images', static fn(Request $request): Limit => Limit::perMinute(600)->by((string) $request->ip()));
+
         // Connexion, inscription, mot de passe oublié : limite contre la force brute et l'envoi massif d'e-mails
         RateLimiter::for('auth', static fn(Request $request): Limit => Limit::perMinute(10)->by((string) $request->ip()));
 

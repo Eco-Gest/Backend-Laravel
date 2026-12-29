@@ -34,6 +34,8 @@ jobs:
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           script: |
+            # Une étape en échec arrête le déploiement
+            set -e
             cd /var/www/ecogest/backend
 
             # Create .env file from secrets
@@ -77,19 +79,33 @@ jobs:
                 echo "BROADCAST_DRIVER=pusher" >> .env
             fi
 
-            # Add other env vars here as needed (Mail, Redis, etc)
+            # E-mails. Valeurs entre apostrophes et sans interprétation : un mot de passe peut contenir $ ou #
+            cat >> .env <<'MAIL_ENV'
+            ASSET_URL='${{ secrets.APP_URL }}'
+            MAIL_MAILER=${{ secrets.MAIL_HOST != '' && 'smtp' || 'log' }}
+            MAIL_HOST='${{ secrets.MAIL_HOST }}'
+            MAIL_PORT='${{ secrets.MAIL_PORT || '587' }}'
+            MAIL_USERNAME='${{ secrets.MAIL_USERNAME }}'
+            MAIL_PASSWORD='${{ secrets.MAIL_PASSWORD }}'
+            MAIL_FROM_ADDRESS='${{ secrets.MAIL_FROM_ADDRESS || secrets.MAIL_USERNAME || 'noreply@ecogest.dev' }}'
+            MAIL_FROM_NAME='${{ secrets.APP_NAME }}'
+            REPORT_EMAIL='${{ secrets.REPORT_EMAIL || 'report@ecogest.dev' }}'
+            MAIL_ENV
+
+            # Avant toute modification : les migrations peuvent fusionner ou supprimer des données
+            bash scripts/backup-database.sh
 
             # Build and start containers
             # Force rebuild to ensure code changes are picked up
             docker compose -f docker-compose.prod.yml up -d --build --remove-orphans
 
             # Run migrations (force production)
-            docker compose -f docker-compose.prod.yml exec -T app php artisan migrate --force
+            docker compose -f docker-compose.prod.yml exec -T -u www-data app php artisan migrate --force
 
             # Optimize caches
-            docker compose -f docker-compose.prod.yml exec -T app php artisan config:cache
-            docker compose -f docker-compose.prod.yml exec -T app php artisan route:cache
-            docker compose -f docker-compose.prod.yml exec -T app php artisan view:cache
+            docker compose -f docker-compose.prod.yml exec -T -u www-data app php artisan config:cache
+            docker compose -f docker-compose.prod.yml exec -T -u www-data app php artisan route:cache
+            docker compose -f docker-compose.prod.yml exec -T -u www-data app php artisan view:cache
 
       - name: Tag de version
         run: |
