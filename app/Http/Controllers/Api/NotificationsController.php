@@ -1,84 +1,33 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\Comment;
-use App\Models\Like;
-use App\Models\Post;
-use App\Models\UsersRelation;
-use App\Models\User;
-use App\Services\UserService;
+use App\Http\Resources\NotificationResource;
+use App\Services\Contracts\NotificationServiceInterface;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
-class NotificationsController extends Controller
+final class NotificationsController extends Controller
 {
+    public function __construct(
+        private readonly NotificationServiceInterface $notifications,
+    ) {}
 
-    protected UserService $userService;
-    public function __construct(UserService $userService)
+    /**
+     * Mes notifications
+     *
+     * Likes, commentaires et demandes d'abonnement reçus. `title` est le texte prêt à afficher ; `notification.read_at` vaut null si elle n'a pas été lue.
+     *
+     * @group Notifications
+     * @responseFile 200 docs/api/responses/notifications.json
+     * @response 403 scenario="Clé X-API-KEY absente ou invalide" {"message": "Access denied"}
+     * @response 401 scenario="Jeton absent ou invalide" {"message": "Unauthenticated."}
+     */
+    public function index(Request $request): AnonymousResourceCollection
     {
-        $this->userService = $userService;
+        return NotificationResource::collection($this->notifications->forUser($this->actorId($request)));
     }
-
-    public function index()
-    {
-        $userAuth = $this->userService->getUser();
-
-        $notifications = [];
-        foreach ($userAuth->notifications as $notification) {
-            $notif = [];
-            if (isset($notification->data["like_id"])) {
-                $like = Like::where('id', $notification->data["like_id"])->first();
-                if ($like != null) {
-                    $user = User::where('id', $like->user_id)->first();
-                    $user->reward;
-                    if ($user != null) {
-                        $notif["user"] = $user;
-                        $post = Post::where("id", $like->post_id)->first();
-                        if ($post != null) {
-
-                            $notif["post"] = $post;
-                            $notif["title"] = $user->username . " a liké votre publication !";
-                            $notif["notification"] = $notification;
-                        }
-                    }
-                }
-            }
-            if (isset($notification->data["comment_id"])) {
-                $comment = Comment::where('id', $notification->data["comment_id"])->first();
-                if ($comment != null) {
-                    $notif["comment"] = $comment;
-                    $user = User::where('id', $comment->author_id)->first();
-                    if ($user != null) {
-                        $user->reward;
-                        $notif["user"] = $user;
-                        $post = Post::where("id", $comment->post_id)->first();
-                        if ($post != null) {
-                            $notif["post"] = $post;
-                            $notif["title"] = $user->username . " a commenté votre publication !";
-                            $notif["notification"] = $notification;
-                        }
-                    }
-                }
-            }
-            if (isset($notification->data["subscription_id"])) {
-                $subscription = UsersRelation::where('id', $notification->data["subscription_id"])->first();
-                if ($subscription != null) {
-                    $notif["subscription"] = $subscription;
-                    $user = User::where('id', $subscription->follower_id)->first();
-                    $user->reward;
-                    $notif["user"] = $user;
-                    if ($subscription->status == "pending") {
-                        $notif["title"] = $user->username . " a demandé à vous suivre !";
-                    } else if ($subscription->status == "approved") {
-                        $notif["title"] = $user->username . " a accepté votre demande d'invitation !";
-                    }
-                    $notif["notification"] = $notification;
-                }
-            }
-            $notifications[] = $notif;
-        }
-        return response()->json($notifications);
-    }
-
-
 }

@@ -1,29 +1,26 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Mail;
 
-use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
-use Illuminate\Queue\SerializesModels;
 
-class ResetPasswordMail extends Mailable
+/** Lien de réinitialisation du mot de passe (jeton à usage unique). */
+final class ResetPasswordMail extends Mailable
 {
-    /**
-     * data
-     * @var array
-     */
-    public $data;
-
-    public function __construct($data)
+    /** @param array{email: string, token: string} $data */
+    public function __construct(
+        public readonly array $data,
+    ) {}
+    public function envelope(): Envelope
     {
-        $this->data = $data;
+        return new Envelope(subject: 'Ecogest mot de passe oublié ?');
     }
-
-    public function build()
+    public function content(): Content
     {
-        return $this->from(env('MAIL_FROM_ADDRESS'))->view('emails.resetPasswordNotAvailable')->with(['data' => $this->data])->subject('Ecogest mot de passe oublié ?');
+        return new Content(view: 'emails.resetPasswordNotAvailable', with: ['data' => $this->data]);
     }
 }

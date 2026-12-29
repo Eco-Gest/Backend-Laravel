@@ -1,0 +1,13 @@
+# Configuration Gitleaks — règles par défaut + exclusions justifiées
+# Toute exclusion doit être documentée ici et validée en revue (docs/claude-tasks/quality-gate.md).
+title = "EcoGest API"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Faux positifs connus"
+paths = [
+    # Empreintes MD5 des fichiers documentés, générées par Scribe : pas des secrets
+    '''(^|/)\.scribe/\.filehashes$''',
+]

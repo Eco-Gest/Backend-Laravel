@@ -1,12 +1,17 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers;
 
-use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
-use Illuminate\Foundation\Validation\ValidatesRequests;
+use Illuminate\Http\Request;
 use Illuminate\Routing\Controller as BaseController;
 
-class Controller extends BaseController
+abstract class Controller extends BaseController
 {
-    use AuthorizesRequests, ValidatesRequests;
+    /** Identifiant de l'utilisateur authentifié par le jeton Sanctum. */
+    protected function actorId(Request $request): int
+    {
+        return (int) $request->user()?->getAuthIdentifier();
+    }
 }

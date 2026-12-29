@@ -1,33 +1,39 @@
 <?php
 
-namespace App\Http\Controllers\API;
-use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Mail; 
-use Illuminate\Support\Facades\Log;
-use App\Services\UserService;
+declare(strict_types=1);
 
-class ReportController extends Controller
+namespace App\Http\Controllers\Api;
+
+use App\Http\Requests\User\SubmitReportRequest;
+use App\Services\Contracts\ReportServiceInterface;
+use Illuminate\Http\JsonResponse;
+
+final class ReportController
 {
-    protected UserService $userService;
-    public function __construct(UserService $userService)
-    {
-      $this->userService = $userService;
-    }
-    public function submitReport(Request $request)
-    {
-        $user = $this->userService->getUser();
+    public function __construct(
+        private readonly ReportServiceInterface $reports,
+    ) {}
 
-        $validatedData = $request->validate([
-            'ID' => 'required',
-            'title' => 'required',
-            'authorID' => 'required',
-            'result' => 'required',
-            'content' => 'nullable',
-        ]);
-     
-        Mail::to('report@ecogest.dev')->send(new \App\Mail\ReportMail($validatedData));
+    /**
+     * Signaler une publication
+     *
+     * Envoie un e-mail à l'équipe de modération. Rien n'est enregistré.
+     *
+     * @group Signalement
+     * @bodyParam ID integer required Identifiant de la publication signalée. Example: 105
+     * @bodyParam title string required Titre de la publication. Example: Une semaine sans voiture
+     * @bodyParam authorID integer required Identifiant de l'auteur de la publication. Example: 12
+     * @bodyParam result string required Motif du signalement. Example: Contenu inapproprié
+     * @bodyParam content string Précisions. Example: Propos insultants dans la description.
+     * @response 200 {"message": "Formulaire soumis avec succès"}
+     * @responseFile 422 scenario="Données invalides" docs/api/responses/validation-error.json
+     * @response 403 scenario="Clé X-API-KEY absente ou invalide" {"message": "Access denied"}
+     * @response 401 scenario="Jeton absent ou invalide" {"message": "Unauthenticated."}
+     */
+    public function submitReport(SubmitReportRequest $request): JsonResponse
+    {
+        $this->reports->submit($request->toDto());
 
-        return response()->json(['message' => 'Formulaire soumis avec succès']);
+        return new JsonResponse(['message' => 'Formulaire soumis avec succès']);
     }
 }

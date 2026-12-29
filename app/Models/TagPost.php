@@ -1,30 +1,45 @@
 <?php
 
-namespace App\Models;
-use App\Models\Tag;
-use App\Models\Post;
+declare(strict_types=1);
 
+namespace App\Models;
+
+use Database\Factories\TagPostFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
-class TagPost extends Model
+/**
+ * DAO Eloquent : table, champs assignables et relations uniquement. Les noms des relations sont
+ * conservés tels quels : ils déterminent les clés du JSON renvoyé par l'API (contrat OpenAPI).
+ *
+ * @property int $id
+ * @property int $tag_id
+ * @property int $post_id
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read Post|null $posts
+ */
+final class TagPost extends Model
 {
+    /** @use HasFactory<TagPostFactory> */
     use HasFactory;
 
+    /** @var string */
     protected $table = 'tag_post';
 
-    protected $fillable = [
-        'id',
-        'tag_id',
-        'post_id'
-    ];
+    /** @var list<string> */
+    protected $fillable = ['tag_id', 'post_id'];
 
-    public function tags()
+    /** @return BelongsTo<Tag, $this> */
+    public function tags(): BelongsTo
     {
         return $this->belongsTo(Tag::class, 'tag_id');
     }
 
-    public function posts()
+    /** @return BelongsTo<Post, $this> */
+    public function posts(): BelongsTo
     {
         return $this->belongsTo(Post::class, 'post_id');
     }

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -10,15 +12,15 @@ return new class extends Migration {
      */
     public function up(): void
     {
-        Schema::create('user_post_participation', function (Blueprint $table) {
+        Schema::create('user_post_participation', function (Blueprint $table): void {
             $table->id();
             $table->foreignId('post_id')->constrained(
                 table: 'posts',
-                indexName: 'id'
+                indexName: 'id',
             )->cascadeOnDelete();
             $table->foreignId('participant_id')->constrained(
                 table: 'users',
-                indexName: 'participant_id'
+                indexName: 'participant_id',
             )->cascadeOnDelete();
             $table->boolean('is_completed');
             $table->timestamps();

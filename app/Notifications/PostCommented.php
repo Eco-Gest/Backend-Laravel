@@ -1,127 +1,62 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Notifications;
 
 use App\Models\Comment;
 use App\Models\Post;
 use App\Models\User;
+use App\Notifications\Channels\PusherBeamsChannel;
+use App\Notifications\Contracts\SendsPushNotification;
+use App\Notifications\Messages\PushMessage;
+use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Messages\BroadcastMessage;
-use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
-use Illuminate\Broadcasting\PrivateChannel;
-use Pusher\PushNotifications\PushNotifications;
+use Override;
 
-class PostCommented extends Notification
+final class PostCommented extends Notification implements SendsPushNotification
 {
     use Queueable;
-    public $message;
-    public User $user;
 
-    public Post $post;
+    public readonly string $message;
 
-    public Comment $comment;
-
-
-    /**
-     * Create a new event instance.
-     *
-     * @return void
-     */
-    public function __construct(User $user, Post $post, Comment $comment)
-    {
-        $this->user = $user;
-        $this->post = $post;
-        $this->comment = $comment;
-        $this->message = $this->user->username . ' a commenté votre publication !';
+    public function __construct(
+        public readonly User $user,
+        public readonly Post $post,
+        public readonly Comment $comment,
+    ) {
+        $this->message = $user->username . ' a commenté votre publication !';
     }
 
-    /**
-     * Get the notification's delivery channels.
-     *
-     * @return array<int, string>
-     */
-    public function via(object $notifiable): array
+    /** @return list<string> */
+    public function via(): array
     {
-        return ['database', 'broadcast'];
-    }
-    /**
-     * Get the mail representation of the notification.
-     */
-    public function toMail(object $notifiable): MailMessage
-    {
-        return (new MailMessage)
-            ->line('The introduction to the notification.')
-            ->action('Notification Action', url('/'))
-            ->line('Thank you for using our application!');
+        return ['database', 'broadcast', PusherBeamsChannel::class];
     }
 
-    /**
-     * Get the array representation of the notification.
-     *
-     * @return array<string, mixed>
-     */
-    public function toArray(object $notifiable): array
+    /** @return array<string, mixed> */
+    public function toArray(): array
     {
-        return [
-            'comment_id' => $this->comment->id,
-        ];
+        return ['comment_id' => $this->comment->id];
     }
 
-    public function toBroadcast($notifiable)
+    public function toBroadcast(): BroadcastMessage
     {
-        $this->sendPushNotification($notifiable);
-
-        return new BroadcastMessage([
-            'message' => $this->message,
-            'post_id' => $this->post->id
-        ]);
-    }
-    
-    public function broadcastOn()
-    {
-        return new PrivateChannel('comment.user.' . $this->post->user->id);
+        return new BroadcastMessage(['message' => $this->message, 'post_id' => $this->post->id]);
     }
 
-    /**
-     * Send push notification with Pusher Beams.
-     */
-    private function sendPushNotification($notifiable)
+    /** @return list<PrivateChannel> */
+    #[Override]
+    public function broadcastOn(): array
     {
-        $beamsClient = new PushNotifications([
-            'instanceId' => env('PUSHER_BEAMS_INSTANCE_ID'),
-            'secretKey' => env('PUSHER_BEAMS_SECRET_KEY'),
-        ]);
+        return [new PrivateChannel('comment.user.' . $this->post->author_id)];
+    }
 
-        $interest = 'user-' . $this->post->user->id; 
-        $title = 'Nouveau commentaire';
-        $body = $this->message;
-
-        $beamsClient->publishToInterests(
-            [$interest],
-            [
-                'web' => [
-                    'notification' => [
-                        'title' => $title,
-                        'body' => $body,
-                    ],
-                ],
-                'fcm' => [
-                    'notification' => [
-                        'title' => $title,
-                        'body' => $body,
-                    ],
-                ],
-                'apns' => [
-                    'aps' => [
-                        'alert' => [
-                            'title' => $title,
-                            'body' => $body,
-                        ],
-                    ],
-                ],
-            ]
-        );
+    #[Override]
+    public function toPushNotification(): PushMessage
+    {
+        return new PushMessage('user-' . $this->post->author_id, 'Nouveau commentaire', $this->message);
     }
 }
-

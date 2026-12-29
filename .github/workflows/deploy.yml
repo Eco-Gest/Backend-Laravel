@@ -2,7 +2,11 @@ name: Deploy to VPS
 
 on:
   push:
-    branches: ["main", "master"]
+    branches: ["master"]
+
+# Le tag de version est poussé par le pipeline après un déploiement réussi
+permissions:
+  contents: write
 
 jobs:
   deploy:
@@ -86,3 +90,17 @@ jobs:
             docker compose -f docker-compose.prod.yml exec -T app php artisan config:cache
             docker compose -f docker-compose.prod.yml exec -T app php artisan route:cache
             docker compose -f docker-compose.prod.yml exec -T app php artisan view:cache
+
+      - name: Tag de version
+        run: |
+          # La version déployée est celle du fichier VERSION ; un tag existant n'est jamais déplacé
+          VERSION="v$(tr -d '[:space:]' < VERSION)"
+          git fetch --quiet --tags origin
+          if git rev-parse --quiet --verify "refs/tags/$VERSION" >/dev/null; then
+            echo "Tag $VERSION déjà présent : rien à faire"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$VERSION" -m "Version ${VERSION#v}"
+          git push origin "$VERSION"

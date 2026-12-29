@@ -1,0 +1,481 @@
+name: Participations
+description: ''
+endpoints:
+  -
+    custom: []
+    httpMethods:
+      - GET
+    uri: 'api/posts/{postId}/participants'
+    metadata:
+      custom: []
+      groupName: Participations
+      groupDescription: ''
+      subgroup: ''
+      subgroupDescription: ''
+      title: "Participants d'une publication"
+      description: ''
+      authenticated: true
+      deprecated: false
+    headers:
+      Authorization: 'Bearer {ACCESS_TOKEN}'
+      Content-Type: application/json
+      Accept: application/json
+      X-API-KEY: '{API_KEY}'
+    urlParameters:
+      postId:
+        custom: []
+        name: postId
+        description: 'Identifiant de la publication.'
+        required: true
+        example: 105
+        type: integer
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+    cleanUrlParameters:
+      postId: 105
+    queryParameters: []
+    cleanQueryParameters: []
+    bodyParameters: []
+    cleanBodyParameters: []
+    fileParameters: []
+    responses:
+      -
+        custom: []
+        status: 200
+        content: |
+          [
+            {
+              "id": 310,
+              "participant_id": 12,
+              "post_id": 105,
+              "is_completed": false,
+              "created_at": "2026-11-02T09:15:00.000000Z",
+              "updated_at": "2026-11-02T09:15:00.000000Z",
+              "users": {
+                "id": 12,
+                "username": "camille_verte",
+                "email": "camille_verte@example.com",
+                "image": "public/users/camille_verte.jpg",
+                "birthdate": "1995-04-18",
+                "biography": "Zéro déchet depuis 2020.",
+                "position": "Lyon",
+                "is_private": false,
+                "badge_id": 2,
+                "created_at": "2026-11-02T09:15:00.000000Z",
+                "updated_at": "2026-11-02T09:15:00.000000Z"
+              }
+            },
+            {
+              "id": 311,
+              "participant_id": 27,
+              "post_id": 105,
+              "is_completed": false,
+              "created_at": "2026-11-02T09:15:00.000000Z",
+              "updated_at": "2026-11-02T09:15:00.000000Z",
+              "users": {
+                "id": 27,
+                "username": "leo_velo",
+                "email": "leo_velo@example.com",
+                "image": "public/users/leo_velo.jpg",
+                "birthdate": "1995-04-18",
+                "biography": "Zéro déchet depuis 2020.",
+                "position": "Lyon",
+                "is_private": false,
+                "badge_id": 2,
+                "created_at": "2026-11-02T09:15:00.000000Z",
+                "updated_at": "2026-11-02T09:15:00.000000Z"
+              }
+            }
+          ]
+        headers: []
+        description: ''
+      -
+        custom: []
+        status: 401
+        content: '{"message": "Unauthenticated."}'
+        headers: []
+        description: 'Jeton absent ou invalide'
+      -
+        custom: []
+        status: 403
+        content: '{"message": "Access denied"}'
+        headers: []
+        description: 'Clé X-API-KEY absente ou invalide'
+    responseFields: []
+    auth:
+      - headers
+      - Authorization
+      - 'Bearer aeEfP6bZ46DkvV31d5hac8g'
+    controller: null
+    method: null
+    route: null
+  -
+    custom: []
+    httpMethods:
+      - POST
+    uri: 'api/posts/{postId}/participants'
+    metadata:
+      custom: []
+      groupName: Participations
+      groupDescription: ''
+      subgroup: ''
+      subgroupDescription: ''
+      title: 'Rejoindre un défi'
+      description: "Crée une participation non terminée pour l'utilisateur connecté."
+      authenticated: true
+      deprecated: false
+    headers:
+      Authorization: 'Bearer {ACCESS_TOKEN}'
+      Content-Type: application/json
+      Accept: application/json
+      X-API-KEY: '{API_KEY}'
+    urlParameters:
+      postId:
+        custom: []
+        name: postId
+        description: 'Identifiant de la publication.'
+        required: true
+        example: 105
+        type: integer
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+    cleanUrlParameters:
+      postId: 105
+    queryParameters: []
+    cleanQueryParameters: []
+    bodyParameters:
+      is_completed:
+        custom: []
+        name: is_completed
+        description: 'Ignoré : une participation commence toujours non terminée.'
+        required: false
+        example: false
+        type: boolean
+        enumValues: []
+        exampleWasSpecified: false
+        nullable: false
+        deprecated: false
+    cleanBodyParameters:
+      is_completed: false
+    fileParameters: []
+    responses:
+      -
+        custom: []
+        status: 200
+        content: |
+          {
+            "id": 310,
+            "participant_id": 12,
+            "post_id": 105,
+            "is_completed": false,
+            "created_at": "2026-11-02T09:15:00.000000Z",
+            "updated_at": "2026-11-02T09:15:00.000000Z"
+          }
+        headers: []
+        description: ''
+      -
+        custom: []
+        status: 400
+        content: '{"error": "User already participate to this post."}'
+        headers: []
+        description: 'Déjà participant'
+      -
+        custom: []
+        status: 401
+        content: '{"message": "Unauthenticated."}'
+        headers: []
+        description: 'Jeton absent ou invalide'
+      -
+        custom: []
+        status: 403
+        content: '{"message": "Access denied"}'
+        headers: []
+        description: 'Clé X-API-KEY absente ou invalide'
+      -
+        custom: []
+        status: 404
+        content: '{"error": "Post not found."}'
+        headers: []
+        description: 'Publication introuvable'
+    responseFields: []
+    auth:
+      - headers
+      - Authorization
+      - 'Bearer aeEfP6bZ46DkvV31d5hac8g'
+    controller: null
+    method: null
+    route: null
+  -
+    custom: []
+    httpMethods:
+      - PATCH
+    uri: 'api/posts/{postId}/participants'
+    metadata:
+      custom: []
+      groupName: Participations
+      groupDescription: ''
+      subgroup: ''
+      subgroupDescription: ''
+      title: 'Modifier ma participation'
+      description: "Change l'état terminé / non terminé **sans attribuer de points**. Pour terminer un défi et gagner les points, utiliser `PATCH /api/posts/{postId}/participants/completed` (écart E-07)."
+      authenticated: true
+      deprecated: false
+    headers:
+      Authorization: 'Bearer {ACCESS_TOKEN}'
+      Content-Type: application/json
+      Accept: application/json
+      X-API-KEY: '{API_KEY}'
+    urlParameters:
+      postId:
+        custom: []
+        name: postId
+        description: 'Identifiant de la publication.'
+        required: true
+        example: 105
+        type: integer
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+    cleanUrlParameters:
+      postId: 105
+    queryParameters: []
+    cleanQueryParameters: []
+    bodyParameters:
+      is_completed:
+        custom: []
+        name: is_completed
+        description: 'État de la participation.'
+        required: false
+        example: false
+        type: boolean
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+    cleanBodyParameters:
+      is_completed: false
+    fileParameters: []
+    responses:
+      -
+        custom: []
+        status: 200
+        content: |
+          {
+            "id": 310,
+            "participant_id": 12,
+            "post_id": 105,
+            "is_completed": false,
+            "created_at": "2026-11-02T09:15:00.000000Z",
+            "updated_at": "2026-11-02T09:15:00.000000Z"
+          }
+        headers: []
+        description: ''
+      -
+        custom: []
+        status: 401
+        content: '{"message": "Unauthenticated."}'
+        headers: []
+        description: 'Jeton absent ou invalide'
+      -
+        custom: []
+        status: 403
+        content: '{"message": "Access denied"}'
+        headers: []
+        description: 'Clé X-API-KEY absente ou invalide'
+      -
+        custom: []
+        status: 404
+        content: '{"message": "Not Found"}'
+        headers: []
+        description: 'Participation introuvable'
+      -
+        custom: []
+        status: 422
+        content: |
+          {
+            "message": "The content field is required.",
+            "errors": {
+              "content": [
+                "The content field is required."
+              ]
+            }
+          }
+        headers: []
+        description: 'Données invalides'
+    responseFields: []
+    auth:
+      - headers
+      - Authorization
+      - 'Bearer aeEfP6bZ46DkvV31d5hac8g'
+    controller: null
+    method: null
+    route: null
+  -
+    custom: []
+    httpMethods:
+      - DELETE
+    uri: 'api/posts/{postId}/participants/{userId}'
+    metadata:
+      custom: []
+      groupName: Participations
+      groupDescription: ''
+      subgroup: ''
+      subgroupDescription: ''
+      title: 'Quitter un défi'
+      description: "Supprime la participation de l'utilisateur `userId` (attendu : soi-même, écart E-07)."
+      authenticated: true
+      deprecated: false
+    headers:
+      Authorization: 'Bearer {ACCESS_TOKEN}'
+      Content-Type: application/json
+      Accept: application/json
+      X-API-KEY: '{API_KEY}'
+    urlParameters:
+      postId:
+        custom: []
+        name: postId
+        description: 'Identifiant de la publication.'
+        required: true
+        example: 105
+        type: integer
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+      userId:
+        custom: []
+        name: userId
+        description: "Identifiant de l'utilisateur."
+        required: true
+        example: 12
+        type: integer
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+    cleanUrlParameters:
+      postId: 105
+      userId: 12
+    queryParameters: []
+    cleanQueryParameters: []
+    bodyParameters: []
+    cleanBodyParameters: []
+    fileParameters: []
+    responses:
+      -
+        custom: []
+        status: 200
+        content: '{}'
+        headers: []
+        description: 'Succès (corps vide)'
+      -
+        custom: []
+        status: 401
+        content: '{"message": "Unauthenticated."}'
+        headers: []
+        description: 'Jeton absent ou invalide'
+      -
+        custom: []
+        status: 403
+        content: '{"message": "Access denied"}'
+        headers: []
+        description: 'Clé X-API-KEY absente ou invalide'
+      -
+        custom: []
+        status: 404
+        content: '{"message": "Not Found"}'
+        headers: []
+        description: 'Participation introuvable'
+    responseFields: []
+    auth:
+      - headers
+      - Authorization
+      - 'Bearer aeEfP6bZ46DkvV31d5hac8g'
+    controller: null
+    method: null
+    route: null
+  -
+    custom: []
+    httpMethods:
+      - PATCH
+    uri: 'api/posts/{postId}/participants/completed'
+    metadata:
+      custom: []
+      groupName: Participations
+      groupDescription: ''
+      subgroup: ''
+      subgroupDescription: ''
+      title: 'Terminer un défi'
+      description: "Marque ma participation comme terminée, m'attribue les points du défi (niveau × nombre de jours) et recalcule mon badge. **Écart E-07** : pas de protection contre un double appel."
+      authenticated: true
+      deprecated: false
+    headers:
+      Authorization: 'Bearer {ACCESS_TOKEN}'
+      Content-Type: application/json
+      Accept: application/json
+      X-API-KEY: '{API_KEY}'
+    urlParameters:
+      postId:
+        custom: []
+        name: postId
+        description: 'Identifiant de la publication.'
+        required: true
+        example: 105
+        type: integer
+        enumValues: []
+        exampleWasSpecified: true
+        nullable: false
+        deprecated: false
+    cleanUrlParameters:
+      postId: 105
+    queryParameters: []
+    cleanQueryParameters: []
+    bodyParameters: []
+    cleanBodyParameters: []
+    fileParameters: []
+    responses:
+      -
+        custom: []
+        status: 200
+        content: |
+          {
+            "id": 310,
+            "participant_id": 12,
+            "post_id": 105,
+            "is_completed": false,
+            "created_at": "2026-11-02T09:15:00.000000Z",
+            "updated_at": "2026-11-02T09:15:00.000000Z"
+          }
+        headers: []
+        description: ''
+      -
+        custom: []
+        status: 401
+        content: '{"message": "Unauthenticated."}'
+        headers: []
+        description: 'Jeton absent ou invalide'
+      -
+        custom: []
+        status: 403
+        content: '{"message": "Access denied"}'
+        headers: []
+        description: 'Clé X-API-KEY absente ou invalide'
+      -
+        custom: []
+        status: 404
+        content: '{"message": "Not Found"}'
+        headers: []
+        description: 'Participation ou publication introuvable'
+    responseFields: []
+    auth:
+      - headers
+      - Authorization
+      - 'Bearer aeEfP6bZ46DkvV31d5hac8g'
+    controller: null
+    method: null
+    route: null

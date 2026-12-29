@@ -1,10 +1,26 @@
+# Dépendances
 /vendor/
+
+# Environnement et secrets : ne jamais versionner (seul .env.example l'est)
 .env
+.env.*
+!.env.example
+*.key
+*.pem
+*.bak
+
+# Fichiers générés par l'application (images envoyées, logs, caches)
 /storage/
 
-!docker/volumes/redis
-docker/volumes/redis/*
-!docker/volumes/redis/.gitkeep
+# Cache interne de Scribe (régénéré à chaque `composer api-doc`)
+.scribe/endpoints.cache/
 
+# Rapports et caches de la quality gate
+/build/
+.phpunit.result.cache
+/.phpunit.cache/
+
+# Éditeurs et système
 .DS_Store
-.idea
+.idea/
+.vscode/

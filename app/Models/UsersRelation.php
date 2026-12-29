@@ -1,33 +1,43 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
-use App\Models\User;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
-class UsersRelation extends Model
+/**
+ * DAO Eloquent : table, champs assignables et relations uniquement. Les noms des relations sont
+ * conservés tels quels : ils déterminent les clés du JSON renvoyé par l'API (contrat OpenAPI).
+ *
+ * @property int $id
+ * @property int $follower_id
+ * @property int $following_id
+ * @property string $status
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read User|null $follower
+ * @property-read User|null $following
+ */
+final class UsersRelation extends Model
 {
-    use HasFactory;
-
-    
+    /** @var string */
     protected $table = 'users_relation';
 
-    protected $fillable = [
-        'id',
-        'follower_id',
-        'following_id',
-        'status',
-    ];
+    /** @var list<string> */
+    protected $fillable = ['follower_id', 'following_id', 'status'];
 
-    public function follower()
+    /** @return BelongsTo<User, $this> */
+    public function follower(): BelongsTo
     {
         return $this->belongsTo(User::class, 'follower_id');
     }
 
-    public function following()
+    /** @return BelongsTo<User, $this> */
+    public function following(): BelongsTo
     {
         return $this->belongsTo(User::class, 'following_id');
     }
-
 }

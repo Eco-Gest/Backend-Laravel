@@ -1,32 +1,51 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
-use App\Models\Comment;
-use App\Models\Like;
-use App\Models\Reward;
-use App\Models\Post;
-use App\Models\UsersRelation;
-use App\Models\UserPointCategory;
-use App\Models\UserPostParticipation;
-use App\Models\UserTrophy;
+use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Carbon;
 use Laravel\Sanctum\HasApiTokens;
+use Override;
 
-class User extends Authenticatable
+/**
+ * DAO Eloquent : table, champs assignables et relations uniquement. Les noms des relations sont
+ * conservés tels quels : ils déterminent les clés du JSON renvoyé par l'API (contrat OpenAPI).
+ *
+ * @property int $id
+ * @property string $username
+ * @property string $email
+ * @property string $password
+ * @property string|null $image
+ * @property string|null $birthdate
+ * @property string|null $biography
+ * @property string|null $position
+ * @property bool $is_private
+ * @property int $badge_id
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read Reward|null $badge
+ * @property-read Collection<int, UserTrophy> $userTrophy
+ * @property-read Collection<int, UserPostParticipation> $userPostParticipation
+ * @property-read Collection<int, UsersRelation> $follower
+ * @property-read Collection<int, UsersRelation> $following
+ */
+final class User extends Authenticatable
 {
-    use HasApiTokens, HasFactory, Notifiable;
+    use HasApiTokens;
+    /** @use HasFactory<UserFactory> */
+    use HasFactory;
+    use Notifiable;
 
-    /**
-     * The attributes that are mass assignable.
-     *
-     * @var array<int, string>
-     */
+    /** @var list<string> */
     protected $fillable = [
-        'id',
         'username',
         'email',
         'password',
@@ -38,73 +57,67 @@ class User extends Authenticatable
         'is_private',
     ];
 
-    /**
-     * The attributes that should be hidden for serialization.
-     *
-     * @var array<int, string>
-     */
-    protected $hidden = [
-        'password',
-    ];
+    /** @var list<string> */
+    protected $hidden = ['password'];
 
-    /**
-     * The attributes that should be cast.
-     *
-     * @var array<string, string>
-     */
-    protected $casts = [
-        'password' => 'hashed',
-    ];
+    /** @return array<string, string> */
+    #[Override]
+    protected function casts(): array
+    {
+        return ['password' => 'hashed'];
+    }
 
-    public function badge()
+    /** @return BelongsTo<Reward, $this> */
+    public function badge(): BelongsTo
     {
         return $this->belongsTo(Reward::class, 'badge_id');
     }
 
-    public function post()
+    /** @return HasMany<Post, $this> */
+    public function post(): HasMany
     {
-        return $this->hasMany(Post::class);
+        return $this->hasMany(Post::class, 'author_id');
     }
 
-    public function userPointCategory()
+    /** @return HasMany<UserPointCategory, $this> */
+    public function userPointCategory(): HasMany
     {
         return $this->hasMany(UserPointCategory::class);
     }
 
-    public function userTrophy()
+    /** @return HasMany<UserTrophy, $this> */
+    public function userTrophy(): HasMany
     {
         return $this->hasMany(UserTrophy::class, 'user_id');
     }
 
-    public function following()
+    /** @return HasMany<UsersRelation, $this> */
+    public function following(): HasMany
     {
         return $this->hasMany(UsersRelation::class, 'follower_id');
     }
 
-    public function follower()
+    /** @return HasMany<UsersRelation, $this> */
+    public function follower(): HasMany
     {
         return $this->hasMany(UsersRelation::class, 'following_id');
     }
 
-    public function like()
+    /** @return HasMany<Like, $this> */
+    public function like(): HasMany
     {
         return $this->hasMany(Like::class);
     }
-    public function comment()
+
+    /** @return HasMany<Comment, $this> */
+    public function comment(): HasMany
     {
-        return $this->hasMany(Comment::class);
+        return $this->hasMany(Comment::class, 'author_id');
     }
 
-    public function userPostParticipation()
+    /** @return HasMany<UserPostParticipation, $this> */
+    public function userPostParticipation(): HasMany
     {
         return $this->hasMany(UserPostParticipation::class, 'participant_id');
-    }
-
-    public function deleteUserActionsPosts($userId)
-    {
-        $posts = Post::where(['type' => 'action', 'author_id' => $userId]);
-        if ($posts->count() > 0) {
-            $posts->delete();
-        }
     }
 }

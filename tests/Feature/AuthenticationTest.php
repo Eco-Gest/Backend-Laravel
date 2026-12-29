@@ -1,80 +1,79 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Feature;
 
-use App\Models\Reward;
-use Tests\TestCase;
 use App\Models\User;
+use Tests\TestCase;
 
-use function PHPUnit\Framework\isTrue;
-
-class AuthenticationTest extends TestCase
+final class AuthenticationTest extends TestCase
 {
+    private const PASSWORD = 'Demo!12345';
 
-    public function testMustEnterEmailAndPasswordForLogin()
+    public function test_login_requires_email_and_password(): void
     {
-        $this->json('POST', 'api/login')
-            ->assertStatus(400);
-    }
-    public function testMustEnterEmailAndPasswordForResgister()
-    {
-        $this->json('POST', 'api/register', ['Accept' => 'application/json'])
+        $this->postJson('api/login')
             ->assertStatus(400);
     }
 
-    public function testSuccessfulLogin()
+    public function test_register_requires_email_username_and_password(): void
     {
-        $user = User::create([
-            "email" => "doe@example.com",
-            "password" => "Demo!12345",
-        ]);
-
-        $userData = [
-            "email" => "doe@example.com",
-            "password" => "Demo!12345",
-        ];
-
-        $this->json('POST', 'api/login', $userData, ['Accept' => 'application/json'])
-            ->assertStatus(200);
-
-        $this->assertAuthenticated();
+        $this->postJson('api/register')
+            ->assertStatus(400);
     }
 
-    public function testSuccessfulRegistration()
+    public function test_login_succeeds_with_valid_credentials(): void
     {
-        $userData = [
-            "email" => "doe@example.com",
-            "username" => "doe-example",
-            "password" => "Demo!12345",
-        ];
+        $user = $this->createUser();
 
-        $this->json('POST', 'api/register', $userData, ['Accept' => 'application/json'])
-            ->assertStatus(200);
+        $token = $this->postJson('api/login', ['email' => $user->email, 'password' => self::PASSWORD])
+            ->assertOk()
+            ->assertJsonStructure(['access_token', 'token_type'])
+            ->json('access_token');
+
+        // L'API est sans état : seul le jeton authentifie les requêtes suivantes
+        $this->assertGuest('web');
+        $this->withToken((string) $token)->getJson('api/me')->assertOk()->assertJsonPath('id', $user->id);
     }
 
-    public function testIfRegisterReturnsToken()
+    public function test_register_creates_the_account_and_returns_a_token(): void
     {
-        $userData = [
-            "email" => "doe@example.com",
-            "username" => "doe-example",
-            "password" => "Demo!12345",
-        ];
+        $this->postJson('api/register', [
+            'email' => 'doe@example.com',
+            'username' => 'doe-example',
+            'password' => self::PASSWORD,
+        ])
+            ->assertOk()
+            ->assertJsonStructure(['access_token', 'token_type']);
 
-        $res = $this->json('POST', 'api/register', $userData, ['Accept' => 'application/json']);
-        $isSetToken = isset($res['access_token']);
-        $this->assertTrue($isSetToken);
+        $this->assertDatabaseHas('users', ['email' => 'doe@example.com', 'username' => 'doe-example']);
     }
 
-    public function testGetUserSuccess()
+    public function test_me_returns_the_authenticated_user(): void
     {
-        $user = User::create([
-            "email" => "doe@example.com",
-            "password" => "Demo!12345",
-        ]);
+        $user = $this->createUser();
         $token = $user->createToken('authToken')->plainTextToken;
 
-        $this->withHeaders(['Accept' => 'application/json', 'Authorization' => 'Bearer ' . $token])
-            ->get('api/me')
-            ->assertStatus(200);
+        $this->withToken($token)
+            ->getJson('api/me')
+            ->assertOk()
+            ->assertJsonPath('id', $user->id);
+    }
+
+    public function test_api_rejects_requests_without_api_key(): void
+    {
+        $this->withHeaders(['X-API-KEY' => ''])
+            ->postJson('api/login')
+            ->assertForbidden();
+    }
+
+    private function createUser(): User
+    {
+        return User::factory()->create([
+            'email' => 'doe@example.com',
+            'username' => 'doe-example',
+            'password' => self::PASSWORD,
+        ]);
     }
 }

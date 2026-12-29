@@ -1,9 +1,8 @@
 <?php
 
-use Illuminate\Support\Str;
+declare(strict_types=1);
 
-// production URL of database:
-// $DATABASE_URL=parse_url('postgres://eihfwouzfgvkgw:bd2076f51b2ffd56070b11021a6150bb8cf35da4844ae9feecefa2f6f416d781@ec2-54-211-177-159.compute-1.amazonaws.com:5432/d3kkgm2rgomdnu');
+use Illuminate\Support\Str;
 
 return [
 
@@ -64,7 +63,7 @@ return [
             'strict' => true,
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
-                PDO::MYSQL_ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
+                Pdo\Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
             ]) : [],
         ],
 

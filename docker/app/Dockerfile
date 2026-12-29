@@ -1,4 +1,4 @@
-FROM php:8.2-fpm
+FROM php:8.5-fpm
 
 RUN apt-get update \
   && apt-get install -y \
@@ -15,6 +15,10 @@ RUN apt-get update \
 
 RUN docker-php-ext-configure pgsql -with-pgsql=/usr/local/pgsql \
   && docker-php-ext-install pdo pdo_pgsql pgsql zip bcmath gd
+
+# PCOV : mesure de la couverture de code pour la quality gate (docs/claude-tasks/quality-gate.md)
+RUN pecl install pcov \
+  && docker-php-ext-enable pcov
 
 # Install Composer
 COPY --from=composer:latest /usr/bin/composer /usr/bin/composer

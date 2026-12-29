@@ -1,44 +1,31 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Policies;
 
 use App\Models\User;
-use App\Services\UserService;
-use Illuminate\Auth\Access\HandlesAuthorization;
+use App\Services\Contracts\AccessPolicyInterface;
 
-class UserPolicy
+/** Adaptateur Gate de Laravel : les règles sont portées par AccessPolicyInterface. */
+final class UserPolicy
 {
+    public function __construct(
+        private readonly AccessPolicyInterface $access,
+    ) {}
 
-    use HandlesAuthorization;
-    protected $userService;
-    public function __construct(UserService $userService)
+    public function view(User $viewer, User $user): bool
     {
-        $this->userService = $userService;
-    }
-    
-    /**
-     * Determine whether the user can view the informations linked to the user.
-     */
-    public function view($post, $user): bool
-    {
-        return $this->userService->checkIfCanAccessToResource($user->id) && $this->userService->isUserUnblocked($user->id); 
+        return $this->access->canView($viewer->id, $user->id);
     }
 
-    /**
-     * Determine whether the user can update the informations linked to the user profile.
-     */
-    public function update(User $authUser, User $user): bool
+    public function update(User $viewer, User $user): bool
     {
-        return $authUser->id === $user->id;
+        return $viewer->id === $user->id;
     }
-    
 
-    /**
-     * Determine whether the user can delete the user profile.
-     */
-    public function delete(User $authUser, User $user): bool
+    public function delete(User $viewer, User $user): bool
     {
-        return $authUser->id === $user->id;
-    }    
-
+        return $viewer->id === $user->id;
+    }
 }
