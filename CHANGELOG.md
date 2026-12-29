@@ -3,6 +3,25 @@
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions en
 [Semantic Versioning](https://semver.org/lang/fr/). La version courante est dans [`VERSION`](VERSION).
 
+## [Non publié]
+
+### Changé
+
+- Suivre un compte public abonne immédiatement ; une demande n'est créée que pour un compte privé.
+- La notification « demande acceptée » est envoyée au demandeur (E-06).
+
+### Sécurité
+
+- 17 dépendances mises à jour (79 avis de sécurité).
+- Ancienne URL de base de données retirée de `config/database.php`.
+
+### Production
+
+- Adresse des visiteurs lue derrière les reverse proxys : chacun a sa propre limite de débit.
+- Images : limite séparée de 600 par minute.
+- Le pipeline configure l'envoi d'e-mails et sauvegarde la base avant chaque migration.
+- `storage` accessible en écriture au démarrage du conteneur.
+
 ## [2.0.0] — 2026-11-15
 
 Première version publiée depuis ce dépôt. Changements par rapport à l'import initial du projet.

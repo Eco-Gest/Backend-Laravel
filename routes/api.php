@@ -18,6 +18,7 @@ use App\Http\Controllers\Api\UserPointCategoryController;
 use App\Http\Controllers\Api\UserPostParticipationController;
 use App\Http\Controllers\Api\UsersRelationController;
 use App\Http\Controllers\Api\UserTrophyController;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -26,7 +27,9 @@ use Illuminate\Support\Facades\Route;
 */
 
 // Lecture publique des images, sans clé API ni jeton (affichage direct dans les clients)
-Route::get('image/{path}', [ImageController::class, 'getImage'])->where('path', '.*');
+Route::get('image/{path}', [ImageController::class, 'getImage'])->where('path', '.*')
+    ->withoutMiddleware(ThrottleRequests::class . ':api')
+    ->middleware('throttle:images');
 
 Route::middleware('api_key')->group(static function (): void {
     Route::middleware('throttle:auth')->group(static function (): void {

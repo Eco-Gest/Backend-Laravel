@@ -600,7 +600,7 @@ Utilisateur       n ──── n Utilisateur            via Relation (follower
 
 | ID | Exigence |
 | --- | --- |
-| ENF-01 | **Sécurité** : HTTPS en production (reverse proxy Nginx + Certbot), clé API applicative comparée à temps constant, jetons Sanctum, mots de passe et jetons de réinitialisation hachés, limitation de débit (60 requêtes/min par utilisateur, 10/min par adresse IP sur connexion, inscription et mot de passe oublié). |
+| ENF-01 | **Sécurité** : HTTPS en production (reverse proxy Nginx + Certbot), clé API applicative comparée à temps constant, jetons Sanctum, mots de passe et jetons de réinitialisation hachés, limitation de débit (60 requêtes/min par utilisateur, 600 images/min par adresse IP, 10/min par adresse IP sur connexion, inscription et mot de passe oublié). |
 | ENF-02 | **Confidentialité** : respect des comptes privés et des blocages sur toutes les lectures (RG-T-03, RG-T-04). |
 | ENF-03 | **Performance** : fil paginé (8 publications par page), recherche limitée à 10 résultats par type. |
 | ENF-04 | **Disponibilité** : déploiement Docker sur VPS avec redémarrage automatique des conteneurs. |
